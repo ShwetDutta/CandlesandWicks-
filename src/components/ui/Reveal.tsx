@@ -17,7 +17,7 @@ export const RevealHeading: React.FC<RevealHeadingProps> = ({
   className = '',
   delayMs = 0,
 }) => {
-  const { ref, inView } = useInView<HTMLHeadingElement>({ threshold: 0.15 });
+  const { ref, inView } = useInView<HTMLHeadingElement>({ threshold: 0.01 });
   const prefersReduced = useReducedMotion();
 
   return (
@@ -28,9 +28,9 @@ export const RevealHeading: React.FC<RevealHeadingProps> = ({
           prefersReduced
             ? undefined
             : {
-                transform: inView ? 'translate3d(0, 0, 0)' : 'translate3d(0, 110%, 0)',
+                transform: inView ? 'translate3d(0, 0, 0)' : 'translate3d(0, 105%, 0)',
                 opacity: inView ? 1 : 0,
-                transition: `transform 900ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, opacity 600ms ease ${delayMs}ms`,
+                transition: `transform 750ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, opacity 500ms ease ${delayMs}ms`,
               }
         }
       >
@@ -51,7 +51,7 @@ export const FadeUp: React.FC<FadeUpProps> = ({
   className = '',
   delayMs = 0,
 }) => {
-  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.12 });
+  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.01 });
   const prefersReduced = useReducedMotion();
 
   return (
@@ -62,9 +62,9 @@ export const FadeUp: React.FC<FadeUpProps> = ({
         prefersReduced
           ? undefined
           : {
-              transform: inView ? 'translate3d(0, 0, 0)' : 'translate3d(0, 24px, 0)',
+              transform: inView ? 'translate3d(0, 0, 0)' : 'translate3d(0, 16px, 0)',
               opacity: inView ? 1 : 0,
-              transition: `transform 850ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, opacity 700ms ease ${delayMs}ms`,
+              transition: `transform 650ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, opacity 550ms ease ${delayMs}ms`,
             }
       }
     >
@@ -84,7 +84,7 @@ export const ClipReveal: React.FC<ClipRevealProps> = ({
   className = '',
   delayMs = 0,
 }) => {
-  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.12 });
+  const { ref, inView } = useInView<HTMLDivElement>({ threshold: 0.01 });
   const prefersReduced = useReducedMotion();
 
   return (
@@ -95,9 +95,9 @@ export const ClipReveal: React.FC<ClipRevealProps> = ({
         prefersReduced
           ? undefined
           : {
-              clipPath: inView ? 'inset(0 0 0% 0 round 24px)' : 'inset(0 0 100% 0 round 24px)',
+              transform: inView ? 'translate3d(0, 0, 0)' : 'translate3d(0, 18px, 0)',
               opacity: inView ? 1 : 0,
-              transition: `clip-path 950ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, opacity 650ms ease ${delayMs}ms`,
+              transition: `transform 700ms cubic-bezier(0.22, 1, 0.36, 1) ${delayMs}ms, opacity 550ms ease ${delayMs}ms`,
             }
       }
     >

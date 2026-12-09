@@ -95,17 +95,17 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
             href={buildHrefWithQuery('/')}
             onClick={handleBrandClick}
             aria-label={`${siteMeta.brandName} — Home`}
-            className="inline-flex min-h-[48px] items-center gap-3 rounded-full pr-2"
+            className="inline-flex min-h-[48px] shrink-0 items-center gap-3 rounded-full pr-2"
           >
             <img
               src="/logo.png"
               alt=""
-              width={38}
-              height={38}
+              width={36}
+              height={36}
               decoding="async"
-              className="h-[38px] w-[38px] shrink-0 rounded-full object-cover"
+              className="h-[36px] w-[36px] shrink-0 rounded-full object-cover"
             />
-            <span className="font-serif text-[1.35rem] tracking-[-0.015em] text-[var(--text)]">
+            <span className="font-serif text-[1.35rem] font-medium tracking-[-0.015em] text-[var(--text)] whitespace-nowrap">
               Candles <span className="italic text-[var(--emerald-bright)]">&amp;</span> Wicks
             </span>
           </a>
@@ -113,14 +113,14 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
           {/* Center nav links (desktop) */}
           <nav
             aria-label="Primary navigation"
-            className="hidden lg:flex items-center gap-7"
+            className="hidden lg:flex items-center gap-5 xl:gap-7"
           >
             {navCopy.links.map((link) => (
               <a
                 key={link.href}
                 href={`/${link.href}`}
                 onClick={(e) => handleNavAnchor(e, link.href, link.label)}
-                className="group relative inline-flex min-h-[48px] items-center text-[0.9375rem] font-medium text-[var(--text-muted)] transition-colors duration-200 hover:text-[var(--text)]"
+                className="group relative inline-flex min-h-[48px] items-center whitespace-nowrap text-[0.9375rem] font-medium text-[var(--text-muted)] transition-colors duration-200 hover:text-[var(--text)]"
               >
                 <span>{link.label}</span>
                 <span
@@ -132,7 +132,7 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
           </nav>
 
           {/* Right action area */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             {/* Desktop Waitlist Pill */}
             <div className="hidden lg:block">
               <Button

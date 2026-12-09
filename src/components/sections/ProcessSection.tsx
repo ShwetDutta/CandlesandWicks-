@@ -35,7 +35,7 @@ export const ProcessSection: React.FC = () => {
             ease: 'none',
             scrollTrigger: {
               trigger: timelineRef.current,
-              start: 'top 70%',
+              start: 'top 74%',
               end: 'bottom 68%',
               scrub: 0.4,
             },
@@ -46,7 +46,7 @@ export const ProcessSection: React.FC = () => {
           if (!el) return;
           ScrollTrigger.create({
             trigger: el,
-            start: 'top 68%',
+            start: 'top 70%',
             onEnter: () => setActiveIndex((prev) => Math.max(prev, idx)),
             onLeaveBack: () => setActiveIndex((prev) => Math.min(prev, idx - 1)),
           });
@@ -68,15 +68,15 @@ export const ProcessSection: React.FC = () => {
       id="process"
       ref={sectionRef}
       aria-labelledby="process-heading"
-      className="below-fold relative border-t border-[var(--line)] py-[clamp(96px,14vw,200px)]"
+      className="cw-section relative border-t border-[var(--line)]"
     >
       <Container>
-        <div className="grid grid-cols-1 gap-14 lg:grid-cols-12 lg:gap-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5 lg:sticky lg:top-28 lg:self-start">
-            <p className="type-label text-[var(--emerald-bright)] mb-4">
+            <p className="type-label text-[var(--emerald-bright)] mb-3">
               {processCopy.eyebrow}
             </p>
-            <RevealHeading id="process-heading" className="type-display-l text-[var(--text)] mb-6">
+            <RevealHeading id="process-heading" className="type-display-l text-[var(--text)] mb-5">
               {processCopy.heading}
             </RevealHeading>
             <FadeUp>
@@ -86,21 +86,21 @@ export const ProcessSection: React.FC = () => {
             </FadeUp>
           </div>
 
-          <div ref={timelineRef} className="relative lg:col-span-6 lg:col-start-7 pl-9 sm:pl-12">
-            {/* Static track */}
+          <div ref={timelineRef} className="relative lg:col-span-6 lg:col-start-7">
+            {/* Static vertical track aligned dead-center through the 28px (w-7) node circles (center = 14px) */}
             <div
               aria-hidden="true"
-              className="absolute bottom-3 left-[11px] top-3 w-[1px] bg-[var(--line)]"
+              className="absolute bottom-6 left-[13.5px] top-3.5 w-[1px] bg-[var(--line)]"
             />
             {/* Scroll-drawn emerald progress line */}
             <div
               ref={lineRef}
               aria-hidden="true"
-              className="absolute bottom-3 left-[11px] top-3 w-[1px] origin-top bg-gradient-to-b from-[var(--emerald-bright)] via-[var(--emerald)] to-[var(--emerald-bright)] will-change-transform"
+              className="absolute bottom-6 left-[13.5px] top-3.5 w-[1px] origin-top bg-gradient-to-b from-[var(--emerald-bright)] via-[var(--emerald)] to-[var(--emerald-bright)] will-change-transform"
               style={prefersReduced ? { transform: 'scaleY(1)' } : { transform: 'scaleY(0)' }}
             />
 
-            <ol className="flex flex-col gap-10 sm:gap-12">
+            <ol className="flex flex-col gap-8 sm:gap-10">
               {processCopy.steps.map((item, idx) => {
                 const isLit = prefersReduced || activeIndex >= idx;
                 return (
@@ -109,12 +109,12 @@ export const ProcessSection: React.FC = () => {
                     ref={(el) => {
                       stepRefs.current[idx] = el;
                     }}
-                    className="relative"
+                    className="relative flex items-start gap-5 sm:gap-6"
                   >
-                    {/* Node indicator */}
+                    {/* Node indicator: fixed 28x28 column aligned with left-[13.5px] track */}
                     <span
                       aria-hidden="true"
-                      className={`absolute -left-9 sm:-left-12 top-1.5 flex h-[23px] w-[23px] items-center justify-center rounded-full border transition-all duration-300 ${
+                      className={`relative z-10 mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
                         isLit
                           ? 'border-[var(--emerald-bright)] bg-[var(--emerald-deep)] shadow-[0_0_16px_rgba(44,245,168,0.45)]'
                           : 'border-[var(--line-strong)] bg-[var(--bg)]'
@@ -127,8 +127,8 @@ export const ProcessSection: React.FC = () => {
                       />
                     </span>
 
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-baseline gap-3">
+                    <div className="flex flex-col gap-1.5">
+                      <div className="flex items-center gap-3">
                         <span
                           className={`type-label transition-colors duration-300 ${
                             isLit ? 'text-[var(--emerald-bright)]' : 'text-[var(--text-dim)]'

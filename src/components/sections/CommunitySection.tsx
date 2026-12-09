@@ -50,10 +50,10 @@ export const CommunitySection: React.FC = () => {
     <section
       id="community"
       aria-labelledby="community-heading"
-      className="below-fold relative border-t border-[var(--line)] py-[clamp(96px,14vw,200px)]"
+      className="cw-section relative border-t border-[var(--line)]"
     >
       <Container>
-        <div className="flex flex-col gap-5 mb-12 max-w-[46rem]">
+        <div className="flex flex-col gap-4 mb-10 max-w-[44rem]">
           <p className="type-label text-[var(--emerald-bright)]">
             {communityCopy.eyebrow}
           </p>
@@ -65,9 +65,8 @@ export const CommunitySection: React.FC = () => {
           </FadeUp>
         </div>
 
-        {/* Non-functional preview panel */}
         <Card spotlight={false} className="overflow-hidden">
-          <div className="flex items-center justify-between gap-4 border-b border-[var(--line)] bg-[var(--bg-raised)]/80 px-5 py-4 sm:px-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--bg-raised)]/80 px-5 py-3.5 sm:px-7">
             <span className="type-label text-[var(--text-dim)]">
               STRUCTURE PREVIEW
             </span>
@@ -93,7 +92,7 @@ export const CommunitySection: React.FC = () => {
                     aria-controls={`panel-${channel.id}`}
                     onClick={() => setSelectedId(channel.id)}
                     onMouseEnter={() => setSelectedId(channel.id)}
-                    className={`flex min-h-[48px] w-full items-center justify-between rounded-xl px-4 py-3 text-left transition-colors duration-200 cursor-pointer ${
+                    className={`flex min-h-[48px] w-full items-center justify-between rounded-xl px-4 py-2.5 text-left transition-colors duration-200 cursor-pointer ${
                       isSelected
                         ? 'bg-[var(--surface-2)] text-[var(--text)] border border-[var(--emerald-bright)]/35'
                         : 'text-[var(--text-muted)] border border-transparent hover:bg-[var(--bg-raised)]/60 hover:text-[var(--text)]'
@@ -126,13 +125,13 @@ export const CommunitySection: React.FC = () => {
               role="tabpanel"
               id={`panel-${selectedChannel.id}`}
               aria-labelledby={`tab-${selectedChannel.id}`}
-              className="lg:col-span-7 flex min-h-[200px] sm:min-h-[240px] flex-col justify-between p-6 sm:p-10 bg-[var(--surface)]"
+              className="lg:col-span-7 flex min-h-[168px] sm:min-h-[210px] flex-col justify-between p-6 sm:p-9 bg-[var(--surface)]"
             >
               <div>
                 <p className="type-label text-[var(--emerald-bright)] mb-3">
                   # {selectedChannel.name}
                 </p>
-                <p className="font-serif text-[clamp(1.5rem,2.6vw,2.25rem)] leading-[1.22] text-[var(--text)]">
+                <p className="font-serif text-[clamp(1.375rem,2.4vw,1.95rem)] leading-[1.28] text-[var(--text)]">
                   {typedText}
                   {!prefersReduced && typedText.length < selectedChannel.description.length && (
                     <span
@@ -143,14 +142,14 @@ export const CommunitySection: React.FC = () => {
                 </p>
               </div>
 
-              <p className="type-label text-[11px] text-[var(--text-dim)] pt-8">
+              <p className="type-label text-[11px] text-[var(--text-dim)] pt-6">
                 Channel topic preview only · Interactive access opens at launch
               </p>
             </div>
           </div>
         </Card>
 
-        <div className="mt-10 flex justify-start">
+        <div className="mt-8 flex justify-start">
           <Button to={buildWaitlistHref()} location="community_preview" size="lg">
             {communityCopy.cta}
           </Button>

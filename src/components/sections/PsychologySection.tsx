@@ -7,33 +7,33 @@ import { Card } from '../ui/Card';
 import { FadeUp, RevealHeading } from '../ui/Reveal';
 
 const FOLLOW_POINTS: Array<[number, number]> = [
-  [30, 150],
-  [90, 149],
-  [150, 151],
-  [210, 149],
-  [270, 150],
-  [330, 151],
-  [390, 149],
-  [450, 150],
-  [510, 150],
-  [570, 150],
-  [630, 150],
-  [690, 150],
+  [30, 120],
+  [90, 119],
+  [150, 121],
+  [210, 119],
+  [270, 120],
+  [330, 121],
+  [390, 119],
+  [450, 120],
+  [510, 120],
+  [570, 120],
+  [630, 120],
+  [690, 120],
 ];
 
 const BREAK_POINTS: Array<[number, number]> = [
-  [30, 150],
-  [90, 144],
-  [150, 102],
-  [210, 88],
-  [270, 134],
-  [330, 206],
-  [390, 224],
-  [450, 168],
-  [510, 94],
-  [570, 76],
-  [630, 126],
-  [690, 198],
+  [30, 120],
+  [90, 115],
+  [150, 78],
+  [210, 68],
+  [270, 108],
+  [330, 174],
+  [390, 188],
+  [450, 138],
+  [510, 72],
+  [570, 58],
+  [630, 100],
+  [690, 166],
 ];
 
 function toPointsString(pts: Array<[number, number]>): string {
@@ -94,12 +94,12 @@ export const PsychologySection: React.FC = () => {
     <section
       id="psychology"
       aria-labelledby="psychology-heading"
-      className="below-fold relative border-t border-[var(--line)] py-[clamp(96px,14vw,200px)]"
+      className="cw-section relative border-t border-[var(--line)]"
     >
       <Container>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-12">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between mb-10">
           <div>
-            <p className="type-label text-[var(--emerald-bright)] mb-4">
+            <p className="type-label text-[var(--emerald-bright)] mb-3">
               {psychologyCopy.eyebrow}
             </p>
             <RevealHeading id="psychology-heading" className="type-display-l text-[var(--text)]">
@@ -107,17 +107,16 @@ export const PsychologySection: React.FC = () => {
             </RevealHeading>
           </div>
 
-          {/* Toggle Pills (full width on mobile) */}
           <div
             role="group"
             aria-label="Execution mode toggle"
-            className="grid w-full grid-cols-2 rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] p-1 lg:w-auto lg:inline-grid"
+            className="grid w-full grid-cols-2 rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] p-1 lg:w-auto lg:shrink-0 lg:inline-grid"
           >
             <button
               type="button"
               aria-pressed={mode === 'follow'}
               onClick={() => setMode('follow')}
-              className={`min-h-[48px] rounded-full px-4 sm:px-6 text-[0.875rem] font-medium transition-colors duration-250 cursor-pointer ${
+              className={`min-h-[48px] rounded-full px-4 sm:px-6 text-[0.875rem] font-medium whitespace-nowrap transition-colors duration-250 cursor-pointer ${
                 mode === 'follow'
                   ? 'bg-[var(--emerald-bright)] text-[var(--on-emerald)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
@@ -129,7 +128,7 @@ export const PsychologySection: React.FC = () => {
               type="button"
               aria-pressed={mode === 'break'}
               onClick={() => setMode('break')}
-              className={`min-h-[48px] rounded-full px-4 sm:px-6 text-[0.875rem] font-medium transition-colors duration-250 cursor-pointer ${
+              className={`min-h-[48px] rounded-full px-4 sm:px-6 text-[0.875rem] font-medium whitespace-nowrap transition-colors duration-250 cursor-pointer ${
                 mode === 'break'
                   ? 'bg-[var(--silver-2)] text-[var(--on-emerald)]'
                   : 'text-[var(--text-muted)] hover:text-[var(--text)]'
@@ -140,12 +139,11 @@ export const PsychologySection: React.FC = () => {
           </div>
         </div>
 
-        <Card spotlight={false} className="p-6 sm:p-10">
-          {/* SVG Schematic — no axes, no numbers, no price data */}
-          <div className="relative w-full overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--bg-raised)] p-4 sm:p-6">
+        <Card spotlight={false} className="p-5 sm:p-8">
+          <div className="relative w-full overflow-hidden rounded-xl border border-[var(--line)] bg-[var(--bg-raised)] px-3 py-4 sm:px-6">
             <svg
-              viewBox="0 0 720 280"
-              className="h-auto w-full"
+              viewBox="0 0 720 230"
+              className="h-auto max-h-[250px] w-full"
               role="img"
               aria-label={
                 mode === 'follow'
@@ -153,19 +151,17 @@ export const PsychologySection: React.FC = () => {
                   : 'Conceptual schematic showing impulsive deviations from the written plan: hesitation, early exit, and rule change'
               }
             >
-              {/* Dashed emerald guideline (the plan) */}
               <line
                 x1="30"
-                y1="150"
+                y1="120"
                 x2="690"
-                y2="150"
+                y2="120"
                 stroke="var(--emerald-bright)"
                 strokeOpacity="0.65"
                 strokeWidth="1.75"
                 strokeDasharray="6 6"
               />
 
-              {/* Silver execution path */}
               <polyline
                 ref={polylineRef}
                 fill="none"
@@ -176,46 +172,45 @@ export const PsychologySection: React.FC = () => {
                 points={toPointsString(FOLLOW_POINTS)}
               />
 
-              {/* Deviation callouts visible when "Break the plan" is active */}
               <g
                 className="transition-opacity duration-400"
                 style={{ opacity: mode === 'break' ? 1 : 0 }}
                 aria-hidden={mode !== 'break'}
               >
-                <circle cx="180" cy="92" r="4" fill="var(--silver-1)" />
+                <circle cx="180" cy="72" r="4" fill="var(--silver-1)" />
                 <text
                   x="180"
-                  y="72"
+                  y="52"
                   textAnchor="middle"
                   fill="var(--text-muted)"
                   fontSize="11"
-                  fontFamily="var(--font-mono)"
+                  fontFamily="var(--font-code)"
                   letterSpacing="0.08em"
                 >
                   {psychologyCopy.deviations[0]}
                 </text>
 
-                <circle cx="375" cy="220" r="4" fill="var(--silver-1)" />
+                <circle cx="375" cy="184" r="4" fill="var(--silver-1)" />
                 <text
                   x="375"
-                  y="246"
+                  y="210"
                   textAnchor="middle"
                   fill="var(--text-muted)"
                   fontSize="11"
-                  fontFamily="var(--font-mono)"
+                  fontFamily="var(--font-code)"
                   letterSpacing="0.08em"
                 >
                   {psychologyCopy.deviations[1]}
                 </text>
 
-                <circle cx="570" cy="76" r="4" fill="var(--silver-1)" />
+                <circle cx="570" cy="58" r="4" fill="var(--silver-1)" />
                 <text
                   x="570"
-                  y="56"
+                  y="38"
                   textAnchor="middle"
                   fill="var(--text-muted)"
                   fontSize="11"
-                  fontFamily="var(--font-mono)"
+                  fontFamily="var(--font-code)"
                   letterSpacing="0.08em"
                 >
                   {psychologyCopy.deviations[2]}
@@ -224,11 +219,11 @@ export const PsychologySection: React.FC = () => {
             </svg>
           </div>
 
-          <FadeUp className="mt-6 flex flex-col gap-3">
+          <FadeUp className="mt-5 flex flex-col gap-2">
             <p className="type-label text-[11px] text-[var(--text-dim)]">
               {psychologyCopy.microDisclaimer}
             </p>
-            <p className="font-serif text-[clamp(1.35rem,2.5vw,2rem)] leading-[1.2] text-[var(--text)] max-w-[44ch]">
+            <p className="font-serif text-[clamp(1.25rem,2.2vw,1.75rem)] leading-[1.25] text-[var(--text)] max-w-[46ch]">
               {psychologyCopy.caption}
             </p>
           </FadeUp>

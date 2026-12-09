@@ -10,11 +10,11 @@ export const ScopeSection: React.FC = () => {
     <section
       id="scope"
       aria-labelledby="scope-heading"
-      className="below-fold relative border-t border-[var(--line)] py-[clamp(96px,14vw,200px)]"
+      className="cw-section relative border-t border-[var(--line)]"
     >
       <Container>
-        <div className="mb-14 sm:mb-16 max-w-[44rem]">
-          <p className="type-label text-[var(--emerald-bright)] mb-4">
+        <div className="mb-10 sm:mb-12 max-w-[44rem]">
+          <p className="type-label text-[var(--emerald-bright)] mb-3">
             {scopeCopy.eyebrow}
           </p>
           <RevealHeading id="scope-heading" className="type-display-l text-[var(--text)]">
@@ -24,17 +24,17 @@ export const ScopeSection: React.FC = () => {
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
           {/* This is */}
-          <ClipReveal>
-            <Card className="h-full p-8 sm:p-10">
-              <p className="type-label text-[var(--emerald-bright)] mb-6">
+          <ClipReveal className="h-full">
+            <Card className="h-full p-7 sm:p-9">
+              <p className="type-label text-[var(--emerald-bright)] mb-5">
                 {scopeCopy.isTitle}
               </p>
-              <ul className="flex flex-col gap-5">
+              <ul className="flex flex-col gap-4">
                 {scopeCopy.isItems.map((item, idx) => (
                   <li key={item}>
-                    <FadeUp delayMs={idx * 70} className="flex items-start gap-4">
+                    <FadeUp delayMs={idx * 60} className="flex items-start gap-3.5">
                       <CheckIcon className="mt-1 h-5 w-5 shrink-0" />
-                      <span className="font-serif text-[clamp(1.3rem,2.1vw,1.65rem)] leading-[1.25] text-[var(--text)]">
+                      <span className="font-serif text-[clamp(1.1875rem,1.75vw,1.4rem)] leading-[1.34] text-[var(--text)]">
                         {item}
                       </span>
                     </FadeUp>
@@ -45,17 +45,17 @@ export const ScopeSection: React.FC = () => {
           </ClipReveal>
 
           {/* This isn't (silver cross icons, never red) */}
-          <ClipReveal delayMs={110}>
-            <Card className="h-full p-8 sm:p-10">
-              <p className="type-label text-[var(--silver-2)] mb-6">
+          <ClipReveal delayMs={90} className="h-full">
+            <Card className="h-full p-7 sm:p-9">
+              <p className="type-label text-[var(--silver-2)] mb-5">
                 {scopeCopy.isntTitle}
               </p>
-              <ul className="flex flex-col gap-5">
+              <ul className="flex flex-col gap-4">
                 {scopeCopy.isntItems.map((item, idx) => (
                   <li key={item}>
-                    <FadeUp delayMs={idx * 70} className="flex items-start gap-4">
+                    <FadeUp delayMs={idx * 60} className="flex items-start gap-3.5">
                       <CrossIcon className="mt-1 h-5 w-5 shrink-0" />
-                      <span className="font-serif text-[clamp(1.3rem,2.1vw,1.65rem)] leading-[1.25] text-[var(--text-muted)]">
+                      <span className="font-serif text-[clamp(1.1875rem,1.75vw,1.4rem)] leading-[1.34] text-[var(--text-muted)]">
                         {item}
                       </span>
                     </FadeUp>

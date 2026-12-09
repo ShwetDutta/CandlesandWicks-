@@ -14,7 +14,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ title, eyebrow }) => {
   return (
     <section
       aria-labelledby="legal-heading"
-      className="relative flex min-h-[calc(100dvh-160px)] items-center py-[clamp(120px,16vw,200px)]"
+      className="relative flex min-h-[calc(100dvh-160px)] items-center pt-[120px] pb-[var(--section-pad)]"
     >
       <Container>
         <div className="mx-auto max-w-[44rem]">

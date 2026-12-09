@@ -10,7 +10,7 @@ interface UseInViewOptions {
 export function useInView<T extends HTMLElement = HTMLDivElement>(
   options: UseInViewOptions = {}
 ) {
-  const { threshold = 0.15, rootMargin = '0px 0px -48px 0px', once = true } = options;
+  const { threshold = 0.01, rootMargin = '0px 0px 80px 0px', once = true } = options;
   const ref = useRef<T | null>(null);
   const prefersReduced = useReducedMotion();
   const [observed, setObserved] = useState(false);

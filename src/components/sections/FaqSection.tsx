@@ -24,12 +24,12 @@ export const FaqSection: React.FC = () => {
     <section
       id="faq"
       aria-labelledby="faq-heading"
-      className="below-fold relative border-t border-[var(--line)] py-[clamp(96px,14vw,200px)]"
+      className="cw-section relative border-t border-[var(--line)]"
     >
       <Container>
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <p className="type-label text-[var(--emerald-bright)] mb-4">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-4 lg:sticky lg:top-28 lg:self-start">
+            <p className="type-label text-[var(--emerald-bright)] mb-3">
               {faqCopy.eyebrow}
             </p>
             <RevealHeading id="faq-heading" className="type-display-l text-[var(--text)]">
@@ -44,7 +44,7 @@ export const FaqSection: React.FC = () => {
               const panelId = `faq-panel-${item.id}`;
 
               return (
-                <div key={item.id} className="py-2">
+                <div key={item.id}>
                   <h3>
                     <button
                       id={btnId}
@@ -52,15 +52,17 @@ export const FaqSection: React.FC = () => {
                       aria-expanded={isOpen}
                       aria-controls={panelId}
                       onClick={() => toggleItem(item.id, item.question)}
-                      className="flex min-h-[60px] w-full items-center justify-between gap-4 py-3 text-left transition-colors hover:text-[var(--emerald-bright)] cursor-pointer"
+                      className="flex min-h-[60px] w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:text-[var(--emerald-bright)] cursor-pointer"
                     >
-                      <span className="font-serif text-[clamp(1.25rem,2.3vw,1.65rem)] leading-[1.2] text-[var(--text)]">
+                      <span className="font-sans font-medium text-[1.0625rem] sm:text-[1.1875rem] leading-[1.32] text-[var(--text)]">
                         {item.question}
                       </span>
                       <span
                         aria-hidden="true"
                         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--line)] text-[var(--silver-2)] transition-transform ${
-                          prefersReduced ? 'duration-150' : 'duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                          prefersReduced
+                            ? 'duration-150'
+                            : 'duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
                         } ${isOpen ? 'rotate-180 border-[var(--emerald-bright)]/45 text-[var(--emerald-bright)]' : ''}`}
                       >
                         <ChevronDownIcon className="h-4 w-4" />
@@ -79,7 +81,7 @@ export const FaqSection: React.FC = () => {
                     } ${isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
                   >
                     <div className="overflow-hidden">
-                      <p className="type-body pb-5 pt-1 text-[var(--text-muted)]">
+                      <p className="type-body pb-5 pt-0.5 text-[var(--text-muted)]">
                         {item.answer}
                       </p>
                     </div>

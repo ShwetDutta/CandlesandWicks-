@@ -8,7 +8,7 @@ Marketing website for **Candles & Wicks** — trading education, market research
 - **Bundler:** Vite 8 + static route pre-rendering (`scripts/prerender.mjs`)
 - **Styling:** Tailwind CSS v4 + CSS custom properties (`src/styles/tokens.css`)
 - **Motion:** GSAP + ScrollTrigger (lazy-loaded), Lenis (desktop-only)
-- **Fonts:** Self-hosted Latin WOFF2 (`Instrument Serif`, `Inter Tight`, `JetBrains Mono`) in `public/fonts/`
+- **Fonts:** Self-hosted Latin WOFF2 (`Newsreader`, `Inter Tight`, `JetBrains Mono`) in `public/fonts/`
 
 ## Commands
 

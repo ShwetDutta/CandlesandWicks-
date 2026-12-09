@@ -17,13 +17,13 @@ export const PillarsSection: React.FC = () => {
   const renderIcon = (num: string) => {
     switch (num) {
       case '01':
-        return <PillarMacroIcon className="w-7 h-7" />;
+        return <PillarMacroIcon className="w-6 h-6" />;
       case '02':
-        return <PillarAlgoIcon className="w-7 h-7" />;
+        return <PillarAlgoIcon className="w-6 h-6" />;
       case '03':
-        return <PillarPsychologyIcon className="w-7 h-7" />;
+        return <PillarPsychologyIcon className="w-6 h-6" />;
       default:
-        return <PillarEducationIcon className="w-7 h-7" />;
+        return <PillarEducationIcon className="w-6 h-6" />;
     }
   };
 
@@ -60,11 +60,11 @@ export const PillarsSection: React.FC = () => {
     <section
       id="pillars"
       aria-labelledby="pillars-heading"
-      className="below-fold relative border-t border-[var(--line)] py-[clamp(96px,14vw,200px)]"
+      className="cw-section relative border-t border-[var(--line)]"
     >
       <Container>
-        <div className="mb-12 sm:mb-16">
-          <p className="type-label text-[var(--emerald-bright)] mb-4">
+        <div className="mb-10 sm:mb-12">
+          <p className="type-label text-[var(--emerald-bright)] mb-3">
             {pillarsCopy.eyebrow}
           </p>
           <RevealHeading id="pillars-heading" className="type-display-l text-[var(--text)]">
@@ -72,22 +72,22 @@ export const PillarsSection: React.FC = () => {
           </RevealHeading>
         </div>
 
-        {/* Desktop 2x2 grid with staggered clip-path reveals */}
+        {/* Desktop 2x2 grid */}
         <div className="hidden md:grid grid-cols-2 gap-6">
           {pillarsCopy.items.map((item, idx) => (
-            <ClipReveal key={item.number} delayMs={idx * 90}>
-              <Card className="h-full p-8 lg:p-10">
-                <div className="flex h-full flex-col justify-between gap-10">
+            <ClipReveal key={item.number} delayMs={idx * 75} className="h-full">
+              <Card className="h-full p-7 lg:p-9">
+                <div className="flex flex-col gap-6">
                   <div className="flex items-center justify-between">
                     <span className="type-label text-[var(--emerald-bright)]">
                       {item.number}
                     </span>
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg-raised)]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg-raised)]">
                       {renderIcon(item.number)}
                     </div>
                   </div>
                   <div>
-                    <h3 className="type-h3 text-[var(--text)] mb-3">
+                    <h3 className="type-h3 text-[var(--text)] mb-2.5">
                       {item.title}
                     </h3>
                     <p className="type-body text-[var(--text-muted)]">
@@ -106,25 +106,22 @@ export const PillarsSection: React.FC = () => {
         <div
           ref={trackRef}
           onScroll={handleTrackScroll}
-          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-[9vw] pb-4"
+          className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto px-[9vw] pb-3"
         >
           {pillarsCopy.items.map((item) => (
-            <div
-              key={item.number}
-              className="w-[82vw] shrink-0 snap-center"
-            >
-              <Card spotlight={false} className="h-full p-7">
-                <div className="flex h-full min-h-[260px] flex-col justify-between gap-8">
+            <div key={item.number} className="w-[82vw] shrink-0 snap-center">
+              <Card spotlight={false} className="h-full p-6">
+                <div className="flex min-h-[210px] flex-col gap-6">
                   <div className="flex items-center justify-between">
                     <span className="type-label text-[var(--emerald-bright)]">
                       {item.number}
                     </span>
-                    <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg-raised)]">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg-raised)]">
                       {renderIcon(item.number)}
                     </div>
                   </div>
                   <div>
-                    <h3 className="type-h3 text-[var(--text)] mb-3">
+                    <h3 className="type-h3 text-[var(--text)] mb-2">
                       {item.title}
                     </h3>
                     <p className="type-body text-[var(--text-muted)]">
@@ -139,7 +136,7 @@ export const PillarsSection: React.FC = () => {
 
         {/* Dot indicators */}
         <div
-          className="mt-4 flex items-center justify-center gap-1"
+          className="mt-2 flex items-center justify-center gap-1"
           role="tablist"
           aria-label="Pillars navigation"
         >

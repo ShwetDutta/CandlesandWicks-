@@ -8,7 +8,7 @@ import { Container } from '../layout/Container';
 import { Button } from '../ui/Button';
 import { Pill } from '../ui/Pill';
 
-const RULER_TICKS = Array.from({ length: 17 }, (_, i) => i);
+const RULER_TICKS = Array.from({ length: 15 }, (_, i) => i);
 
 export const HeroSection: React.FC = () => {
   const heroRef = useRef<HTMLElement>(null);
@@ -21,7 +21,6 @@ export const HeroSection: React.FC = () => {
   const isTouch = useIsTouch();
   const prefersReduced = useReducedMotion();
 
-  // Perspective emerald floor grid + drifting silver dust particles on canvas
   useEffect(() => {
     const canvas = canvasRef.current;
     const section = heroRef.current;
@@ -32,7 +31,7 @@ export const HeroSection: React.FC = () => {
 
     const mobile = window.innerWidth < 768 || isTouch;
     const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
-    const particleCount = mobile ? 18 : 36;
+    const particleCount = mobile ? 16 : 32;
 
     let width = 0;
     let height = 0;
@@ -58,10 +57,10 @@ export const HeroSection: React.FC = () => {
         particles.push({
           x: Math.random() * w,
           y: Math.random() * h,
-          r: 0.7 + Math.random() * 1.4,
-          vy: 0.16 + Math.random() * 0.32,
+          r: 0.7 + Math.random() * 1.3,
+          vy: 0.16 + Math.random() * 0.3,
           vx: (Math.random() - 0.5) * 0.12,
-          alpha: 0.14 + Math.random() * 0.34,
+          alpha: 0.14 + Math.random() * 0.32,
         });
       }
     };
@@ -83,7 +82,6 @@ export const HeroSection: React.FC = () => {
     const drawFrame = () => {
       ctx.clearRect(0, 0, width, height);
 
-      // Faint perspective grid floor at bottom (emerald hairlines at 8% opacity)
       const horizonY = height * 0.72;
       const floorH = height - horizonY;
       const vanishX = width * (mobile ? 0.5 : 0.72) + gridOffsetRef.current.x;
@@ -93,8 +91,8 @@ export const HeroSection: React.FC = () => {
       ctx.strokeStyle = 'rgba(44, 245, 168, 0.08)';
       ctx.lineWidth = 1;
 
-      const rays = mobile ? 9 : 15;
-      const spread = width * 1.35;
+      const rays = mobile ? 9 : 14;
+      const spread = width * 1.3;
       for (let i = -rays; i <= rays; i++) {
         const bottomX = vanishX + (i / rays) * spread;
         ctx.beginPath();
@@ -105,7 +103,7 @@ export const HeroSection: React.FC = () => {
 
       const hLines = 8;
       for (let j = 0; j < hLines; j++) {
-        const raw = ((j / hLines + gridPhase) % 1);
+        const raw = (j / hLines + gridPhase) % 1;
         const eased = raw * raw;
         const y = horizonY + eased * floorH;
         const lineAlpha = 0.02 + eased * 0.075;
@@ -117,7 +115,6 @@ export const HeroSection: React.FC = () => {
       }
       ctx.restore();
 
-      // Silver dust particles drifting upward
       for (const p of particles) {
         ctx.fillStyle = `rgba(228, 232, 236, ${p.alpha.toFixed(2)})`;
         ctx.beginPath();
@@ -189,7 +186,6 @@ export const HeroSection: React.FC = () => {
     };
   }, [isTouch, prefersReduced]);
 
-  // Desktop pointer parallax & scroll-driven candle transformation
   useEffect(() => {
     if (prefersReduced) return;
 
@@ -220,7 +216,7 @@ export const HeroSection: React.FC = () => {
         const ctx = gsap.context(() => {
           if (candleGroupRef.current) {
             gsap.to(candleGroupRef.current, {
-              y: isTouch ? 40 : 120,
+              y: isTouch ? 24 : 72,
               ease: 'none',
               scrollTrigger: {
                 trigger: heroRef.current,
@@ -233,13 +229,13 @@ export const HeroSection: React.FC = () => {
 
           if (!isTouch && candleBodyRef.current) {
             gsap.to(candleBodyRef.current, {
-              scaleY: 1.55,
-              scaleX: 0.6,
-              opacity: 0.25,
+              scaleY: 1.4,
+              scaleX: 0.7,
+              opacity: 0.3,
               ease: 'none',
               scrollTrigger: {
                 trigger: heroRef.current,
-                start: '20% top',
+                start: '25% top',
                 end: 'bottom top',
                 scrub: true,
               },
@@ -270,7 +266,7 @@ export const HeroSection: React.FC = () => {
       <section
         id="hero"
         ref={heroRef}
-        className="relative flex min-h-[640px] h-[100svh] w-full flex-col justify-end lg:justify-center overflow-hidden pt-[84px] pb-10 sm:pb-12"
+        className="relative flex min-h-[min(100svh,760px)] lg:min-h-[min(92svh,780px)] w-full flex-col justify-end lg:justify-center overflow-hidden pt-[96px] pb-12 lg:pt-[112px] lg:pb-16"
       >
         {/* Canvas for perspective emerald floor grid + silver dust particles */}
         <canvas
@@ -279,127 +275,43 @@ export const HeroSection: React.FC = () => {
           className="pointer-events-none absolute inset-0 z-0"
         />
 
-        {/* Hero Candle & Wick Visual (Right/behind on desktop, upper 45svh on mobile) */}
+        {/* Mobile upper candle background */}
         <div
-          ref={visualWrapRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[45svh] opacity-40 lg:inset-y-0 lg:left-auto lg:right-[6%] lg:h-full lg:w-[44%] lg:opacity-100 will-change-transform transition-transform duration-300 ease-out"
+          className="pointer-events-none absolute inset-x-0 top-[56px] flex h-[40svh] items-center justify-center opacity-35 lg:hidden"
         >
-          <div
-            ref={candleGroupRef}
-            className="relative flex h-full w-full items-center justify-center"
-          >
-            {/* Faint tick ruler on left (no numbers) */}
+          <div className="relative flex h-full w-full items-center justify-center">
             <div
-              data-hero-animate
-              className="absolute left-[18%] lg:left-[16%] top-[16%] bottom-[16%] flex flex-col justify-between opacity-0"
-              style={
-                prefersReduced
-                  ? { opacity: 0.45 }
-                  : { animation: 'cw-fade-in 700ms ease 1100ms forwards' }
-              }
-            >
-              {RULER_TICKS.map((tick) => (
-                <span
-                  key={tick}
-                  className={`block h-[1px] bg-[var(--silver-2)]/35 ${
-                    tick % 4 === 0 ? 'w-4' : 'w-2'
-                  }`}
-                />
-              ))}
-            </div>
-
-            {/* Soft emerald glow behind candle body */}
-            <div
-              data-hero-animate
-              className="absolute h-[190px] w-[130px] lg:h-[260px] lg:w-[170px] rounded-full blur-[46px]"
+              className="absolute h-[140px] w-[100px] rounded-full blur-[38px]"
               style={{
                 background:
-                  'radial-gradient(circle, rgba(44, 245, 168, 0.44) 0%, rgba(16, 185, 129, 0.16) 55%, transparent 78%)',
-                opacity: prefersReduced ? 0.55 : 0,
-                animation: prefersReduced
-                  ? undefined
-                  : 'cw-glow-pulse 1000ms cubic-bezier(0.22, 1, 0.36, 1) 900ms forwards',
+                  'radial-gradient(circle, rgba(44, 245, 168, 0.42) 0%, transparent 72%)',
               }}
             />
-
-            {/* The Wick — 1.5px silver gradient line, ~70% of hero height */}
-            <div className="relative flex h-[70%] w-[64px] items-center justify-center">
-              <svg
-                className="h-full w-[4px] overflow-visible"
-                viewBox="0 0 4 100"
-                preserveAspectRatio="none"
-              >
-                <defs>
-                  <linearGradient id="cwWickGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="rgba(228,232,236,0)" />
-                    <stop offset="18%" stopColor="rgba(228,232,236,0.9)" />
-                    <stop offset="82%" stopColor="rgba(201,206,214,0.85)" />
-                    <stop offset="100%" stopColor="rgba(124,134,145,0)" />
-                  </linearGradient>
-                </defs>
-                <line
-                  x1="2"
-                  y1="0"
-                  x2="2"
-                  y2="100"
-                  pathLength={1}
-                  stroke="url(#cwWickGrad)"
-                  strokeWidth="1.5"
-                  vectorEffect="non-scaling-stroke"
-                  style={
-                    prefersReduced
-                      ? undefined
-                      : {
-                          strokeDasharray: 1,
-                          strokeDashoffset: 1,
-                          animation:
-                            'cw-wick-draw 900ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards',
-                        }
-                  }
-                />
-              </svg>
-
-              {/* Travelling shimmer along the wick every 8s */}
-              {!prefersReduced && (
-                <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 overflow-hidden">
-                  <div
-                    className="h-16 w-full bg-gradient-to-b from-transparent via-[var(--emerald-bright)] to-transparent opacity-0"
-                    style={{
-                      animation: 'cw-wick-shimmer 8s ease-in-out 2.5s infinite',
-                    }}
-                  />
-                </div>
-              )}
-
-              {/* The Body — rounded emerald rectangle */}
+            <div className="relative flex h-[78%] w-[48px] items-center justify-center">
+              <div className="h-full w-[1.5px] bg-gradient-to-b from-transparent via-[var(--silver-2)] to-transparent" />
               <div
-                ref={candleBodyRef}
-                data-hero-animate
-                className="absolute h-[42%] w-[44px] lg:w-[56px] rounded-[12px] border border-[var(--emerald-bright)]/45 shadow-[0_0_40px_rgba(44,245,168,0.22)] will-change-transform"
+                className="absolute h-[44%] w-[36px] rounded-[10px] border border-[var(--emerald-bright)]/45"
                 style={{
                   background:
                     'linear-gradient(180deg, var(--emerald-bright) 0%, var(--emerald) 52%, var(--emerald-deep) 100%)',
-                  opacity: prefersReduced ? 1 : 0,
-                  animation: prefersReduced
-                    ? undefined
-                    : 'cw-body-scale 700ms cubic-bezier(0.22, 1, 0.36, 1) 850ms forwards, cw-body-breathe 6s ease-in-out 2.4s infinite',
                 }}
               />
             </div>
           </div>
         </div>
 
-        {/* Mobile bottom gradient scrim so bottom-aligned text has clean contrast */}
+        {/* Mobile bottom gradient scrim */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[68svh] bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/88 to-transparent lg:hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[66svh] bg-gradient-to-t from-[var(--bg)] via-[var(--bg)]/88 to-transparent lg:hidden"
         />
 
-        {/* Text Foreground */}
+        {/* 12-column Grid Container: Text left (cols 1-7), Candle Visual right (cols 8-12) */}
         <Container className="relative z-10">
-          <div className="grid grid-cols-4 lg:grid-cols-12">
-            <div className="col-span-4 lg:col-span-7 flex flex-col gap-5 sm:gap-6">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-10">
+            {/* Left Copy Block */}
+            <div className="lg:col-span-7 flex flex-col gap-5">
               <p
                 data-hero-animate
                 className="type-label text-[var(--emerald-bright)]"
@@ -408,7 +320,7 @@ export const HeroSection: React.FC = () => {
                     ? undefined
                     : {
                         opacity: 0,
-                        animation: 'cw-fade-in 600ms ease 250ms forwards',
+                        animation: 'cw-fade-in 550ms ease 200ms forwards',
                       }
                 }
               >
@@ -416,7 +328,7 @@ export const HeroSection: React.FC = () => {
               </p>
 
               <h1 className="type-display-xl text-[var(--text)]">
-                <span className="block overflow-hidden">
+                <span className="block overflow-hidden pb-1">
                   <span
                     data-hero-animate
                     className="block will-change-transform"
@@ -424,9 +336,9 @@ export const HeroSection: React.FC = () => {
                       prefersReduced
                         ? undefined
                         : {
-                            transform: 'translateY(110%)',
+                            transform: 'translateY(108%)',
                             animation:
-                              'cw-line-mask 950ms cubic-bezier(0.22, 1, 0.36, 1) 1150ms forwards',
+                              'cw-line-mask 850ms cubic-bezier(0.22, 1, 0.36, 1) 850ms forwards',
                           }
                     }
                   >
@@ -436,7 +348,7 @@ export const HeroSection: React.FC = () => {
                     </em>
                   </span>
                 </span>
-                <span className="block overflow-hidden">
+                <span className="block overflow-hidden pb-1">
                   <span
                     data-hero-animate
                     className="block will-change-transform"
@@ -444,9 +356,9 @@ export const HeroSection: React.FC = () => {
                       prefersReduced
                         ? undefined
                         : {
-                            transform: 'translateY(110%)',
+                            transform: 'translateY(108%)',
                             animation:
-                              'cw-line-mask 950ms cubic-bezier(0.22, 1, 0.36, 1) 1260ms forwards',
+                              'cw-line-mask 850ms cubic-bezier(0.22, 1, 0.36, 1) 960ms forwards',
                           }
                     }
                   >
@@ -460,14 +372,14 @@ export const HeroSection: React.FC = () => {
 
               <p
                 data-hero-animate
-                className="type-body max-w-[50ch] text-[var(--text-muted)]"
+                className="type-body max-w-[48ch] text-[var(--text-muted)]"
                 style={
                   prefersReduced
                     ? undefined
                     : {
                         opacity: 0,
                         animation:
-                          'cw-fade-in 750ms cubic-bezier(0.22, 1, 0.36, 1) 1520ms forwards',
+                          'cw-fade-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 1150ms forwards',
                       }
                 }
               >
@@ -484,7 +396,7 @@ export const HeroSection: React.FC = () => {
                     : {
                         opacity: 0,
                         animation:
-                          'cw-fade-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 1720ms forwards',
+                          'cw-fade-in 650ms cubic-bezier(0.22, 1, 0.36, 1) 1320ms forwards',
                       }
                 }
               >
@@ -513,7 +425,7 @@ export const HeroSection: React.FC = () => {
                     : {
                         opacity: 0,
                         animation:
-                          'cw-fade-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 1880ms forwards',
+                          'cw-fade-in 650ms cubic-bezier(0.22, 1, 0.36, 1) 1480ms forwards',
                       }
                 }
               >
@@ -524,18 +436,129 @@ export const HeroSection: React.FC = () => {
                 ))}
               </ul>
             </div>
+
+            {/* Right Column Desktop Candle & Wick Visual (strictly inside 12-col grid) */}
+            <div
+              ref={visualWrapRef}
+              aria-hidden="true"
+              className="hidden lg:flex lg:col-span-5 h-[440px] xl:h-[490px] items-center justify-center relative will-change-transform transition-transform duration-300 ease-out"
+            >
+              <div
+                ref={candleGroupRef}
+                className="relative flex h-full w-full items-center justify-center"
+              >
+                {/* Faint tick ruler on left (no numbers) */}
+                <div
+                  data-hero-animate
+                  className="absolute left-[18%] top-[14%] bottom-[14%] flex flex-col justify-between opacity-0"
+                  style={
+                    prefersReduced
+                      ? { opacity: 0.45 }
+                      : { animation: 'cw-fade-in 650ms ease 900ms forwards' }
+                  }
+                >
+                  {RULER_TICKS.map((tick) => (
+                    <span
+                      key={tick}
+                      className={`block h-[1px] bg-[var(--silver-2)]/35 ${
+                        tick % 4 === 0 ? 'w-4' : 'w-2'
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                {/* Soft emerald glow behind candle body */}
+                <div
+                  data-hero-animate
+                  className="absolute h-[230px] w-[150px] rounded-full blur-[44px]"
+                  style={{
+                    background:
+                      'radial-gradient(circle, rgba(44, 245, 168, 0.42) 0%, rgba(16, 185, 129, 0.14) 55%, transparent 78%)',
+                    opacity: prefersReduced ? 0.55 : 0,
+                    animation: prefersReduced
+                      ? undefined
+                      : 'cw-glow-pulse 900ms cubic-bezier(0.22, 1, 0.36, 1) 750ms forwards',
+                  }}
+                />
+
+                {/* The Wick — 1.5px silver gradient line, ~80% of container height */}
+                <div className="relative flex h-[86%] w-[64px] items-center justify-center">
+                  <svg
+                    className="h-full w-[4px] overflow-visible"
+                    viewBox="0 0 4 100"
+                    preserveAspectRatio="none"
+                  >
+                    <defs>
+                      <linearGradient id="cwWickGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="rgba(228,232,236,0)" />
+                        <stop offset="16%" stopColor="rgba(228,232,236,0.9)" />
+                        <stop offset="84%" stopColor="rgba(201,206,214,0.85)" />
+                        <stop offset="100%" stopColor="rgba(124,134,145,0)" />
+                      </linearGradient>
+                    </defs>
+                    <line
+                      x1="2"
+                      y1="0"
+                      x2="2"
+                      y2="100"
+                      pathLength={1}
+                      stroke="url(#cwWickGrad)"
+                      strokeWidth="1.5"
+                      vectorEffect="non-scaling-stroke"
+                      style={
+                        prefersReduced
+                          ? undefined
+                          : {
+                              strokeDasharray: 1,
+                              strokeDashoffset: 1,
+                              animation:
+                                'cw-wick-draw 850ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards',
+                            }
+                      }
+                    />
+                  </svg>
+
+                  {/* Travelling shimmer along the wick every 8s */}
+                  {!prefersReduced && (
+                    <div className="pointer-events-none absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 overflow-hidden">
+                      <div
+                        className="h-16 w-full bg-gradient-to-b from-transparent via-[var(--emerald-bright)] to-transparent opacity-0"
+                        style={{
+                          animation: 'cw-wick-shimmer 8s ease-in-out 2.2s infinite',
+                        }}
+                      />
+                    </div>
+                  )}
+
+                  {/* The Body — rounded emerald rectangle */}
+                  <div
+                    ref={candleBodyRef}
+                    data-hero-animate
+                    className="absolute h-[44%] w-[52px] rounded-[12px] border border-[var(--emerald-bright)]/45 shadow-[0_0_40px_rgba(44,245,168,0.22)] will-change-transform"
+                    style={{
+                      background:
+                        'linear-gradient(180deg, var(--emerald-bright) 0%, var(--emerald) 52%, var(--emerald-deep) 100%)',
+                      opacity: prefersReduced ? 1 : 0,
+                      animation: prefersReduced
+                        ? undefined
+                        : 'cw-body-scale 650ms cubic-bezier(0.22, 1, 0.36, 1) 700ms forwards, cw-body-breathe 6s ease-in-out 2.2s infinite',
+                    }}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </Container>
 
-        {/* Scroll cue */}
+        {/* Scroll cue — clean bottom center on desktop */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-5 right-[clamp(20px,5vw,64px)] hidden sm:flex flex-col items-center gap-2"
+          className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 hidden lg:flex flex-col items-center gap-1.5"
         >
           <span className="type-label text-[10px] text-[var(--text-dim)]">
             {heroCopy.scrollCue}
           </span>
-          <span className="relative block h-10 w-[1px] overflow-hidden bg-[var(--line)]">
+          <span className="relative block h-7 w-[1px] overflow-hidden bg-[var(--line)]">
             <span
               className="absolute inset-0 bg-[var(--emerald-bright)]"
               style={
@@ -551,7 +574,7 @@ export const HeroSection: React.FC = () => {
       {/* Two-row counter-moving marquee directly under Hero */}
       <div
         aria-label="Research topics covered"
-        className="marquee-wrapper relative z-10 border-y border-[var(--line)] bg-[var(--bg-raised)]/80 py-4 overflow-hidden select-none"
+        className="marquee-wrapper relative z-10 border-y border-[var(--line)] bg-[var(--bg-raised)]/85 py-3.5 overflow-hidden select-none"
         style={{
           maskImage:
             'linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)',
@@ -559,8 +582,7 @@ export const HeroSection: React.FC = () => {
             'linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)',
         }}
       >
-        <div className="flex flex-col gap-2.5">
-          {/* Row 1 */}
+        <div className="flex flex-col gap-2">
           <div className="flex w-max marquee-track-left">
             {[0, 1].map((dup) => (
               <div
@@ -584,7 +606,6 @@ export const HeroSection: React.FC = () => {
             ))}
           </div>
 
-          {/* Row 2 (opposite direction, slower) */}
           <div className="flex w-max marquee-track-right">
             {[0, 1].map((dup) => (
               <div

@@ -26,7 +26,7 @@ export const HomePage: React.FC = () => {
           <section
             id="psychology"
             aria-label="Plan vs. impulse loading"
-            className="border-t border-[var(--line)] py-[clamp(96px,14vw,200px)] min-h-[520px]"
+            className="cw-section border-t border-[var(--line)] min-h-[420px]"
           />
         }
       >
