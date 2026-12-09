@@ -1,9 +1,8 @@
 import React from 'react';
 import { scopeCopy } from '../../content/copy';
 import { Container } from '../layout/Container';
-import { Card } from '../ui/Card';
 import { CheckIcon, CrossIcon } from '../ui/Icons';
-import { ClipReveal, FadeUp, RevealHeading } from '../ui/Reveal';
+import { HairlineDraw, RevealHeading } from '../ui/Reveal';
 
 export const ScopeSection: React.FC = () => {
   return (
@@ -13,7 +12,7 @@ export const ScopeSection: React.FC = () => {
       className="cw-section relative border-t border-[var(--line)]"
     >
       <Container>
-        <div className="mb-10 sm:mb-12 max-w-[44rem]">
+        <div className="mb-12 sm:mb-14 max-w-[44rem]">
           <p className="type-label text-[var(--emerald-bright)] mb-3">
             {scopeCopy.eyebrow}
           </p>
@@ -22,48 +21,49 @@ export const ScopeSection: React.FC = () => {
           </RevealHeading>
         </div>
 
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-8">
+        {/* Ruled two-column typographic list (no boxed cards) */}
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2 lg:gap-16">
           {/* This is */}
-          <ClipReveal className="h-full">
-            <Card className="h-full p-7 sm:p-9">
-              <p className="type-label text-[var(--emerald-bright)] mb-5">
-                {scopeCopy.isTitle}
-              </p>
-              <ul className="flex flex-col gap-4">
-                {scopeCopy.isItems.map((item, idx) => (
-                  <li key={item}>
-                    <FadeUp delayMs={idx * 60} className="flex items-start gap-3.5">
-                      <CheckIcon className="mt-1 h-5 w-5 shrink-0" />
-                      <span className="font-serif text-[clamp(1.1875rem,1.75vw,1.4rem)] leading-[1.34] text-[var(--text)]">
+          <div>
+            <h3 className="type-label text-[var(--emerald-bright)] mb-4">
+              {scopeCopy.isTitle}
+            </h3>
+            <ul className="border-b border-[var(--line)]">
+              {scopeCopy.isItems.map((item, idx) => (
+                <li key={item}>
+                  <HairlineDraw delayMs={idx * 60}>
+                    <div className="flex items-start gap-4 py-5">
+                      <CheckIcon className="mt-1.5 h-4 w-4 shrink-0" />
+                      <span className="font-serif text-[clamp(1.25rem,1.9vw,1.55rem)] leading-[1.3] text-[var(--text)]">
                         {item}
                       </span>
-                    </FadeUp>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          </ClipReveal>
+                    </div>
+                  </HairlineDraw>
+                </li>
+              ))}
+            </ul>
+          </div>
 
-          {/* This isn't (silver cross icons, never red) */}
-          <ClipReveal delayMs={90} className="h-full">
-            <Card className="h-full p-7 sm:p-9">
-              <p className="type-label text-[var(--silver-2)] mb-5">
-                {scopeCopy.isntTitle}
-              </p>
-              <ul className="flex flex-col gap-4">
-                {scopeCopy.isntItems.map((item, idx) => (
-                  <li key={item}>
-                    <FadeUp delayMs={idx * 60} className="flex items-start gap-3.5">
-                      <CrossIcon className="mt-1 h-5 w-5 shrink-0" />
-                      <span className="font-serif text-[clamp(1.1875rem,1.75vw,1.4rem)] leading-[1.34] text-[var(--text-muted)]">
+          {/* This isn't */}
+          <div>
+            <h3 className="type-label text-[var(--silver-2)] mb-4">
+              {scopeCopy.isntTitle}
+            </h3>
+            <ul className="border-b border-[var(--line)]">
+              {scopeCopy.isntItems.map((item, idx) => (
+                <li key={item}>
+                  <HairlineDraw delayMs={idx * 60}>
+                    <div className="flex items-start gap-4 py-5">
+                      <CrossIcon className="mt-1.5 h-4 w-4 shrink-0" />
+                      <span className="font-serif text-[clamp(1.25rem,1.9vw,1.55rem)] leading-[1.3] text-[var(--text-muted)]">
                         {item}
                       </span>
-                    </FadeUp>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          </ClipReveal>
+                    </div>
+                  </HairlineDraw>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </Container>
     </section>

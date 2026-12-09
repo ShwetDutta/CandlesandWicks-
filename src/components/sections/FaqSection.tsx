@@ -54,7 +54,7 @@ export const FaqSection: React.FC = () => {
                       onClick={() => toggleItem(item.id, item.question)}
                       className="flex min-h-[60px] w-full items-center justify-between gap-4 py-4 text-left transition-colors hover:text-[var(--emerald-bright)] cursor-pointer"
                     >
-                      <span className="font-sans font-medium text-[1.0625rem] sm:text-[1.1875rem] leading-[1.32] text-[var(--text)]">
+                      <span className="font-serif text-[clamp(1.25rem,2vw,1.55rem)] leading-[1.25] text-[var(--text)]">
                         {item.question}
                       </span>
                       <span

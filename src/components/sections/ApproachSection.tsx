@@ -1,44 +1,16 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { approachCopy } from '../../content/copy';
 import { useInView } from '../../hooks/useInView';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { loadGsap } from '../../lib/motion';
 import { Container } from '../layout/Container';
-import { Card } from '../ui/Card';
-import { CandleBodyIcon, WickIcon } from '../ui/Icons';
-import { ClipReveal, RevealHeading } from '../ui/Reveal';
+import { FadeUp, RevealHeading } from '../ui/Reveal';
 
 export const ApproachSection: React.FC = () => {
-  const { ref: iconsRef, inView: iconsVisible } = useInView<HTMLDivElement>({
-    threshold: 0.05,
-  });
+  const { ref: splitRef, inView } = useInView<HTMLDivElement>({ threshold: 0.08 });
   const prefersReduced = useReducedMotion();
 
-  useEffect(() => {
-    if (prefersReduced || !iconsVisible || !iconsRef.current) return;
-
-    let cancelled = false;
-    loadGsap().then(({ gsap }) => {
-      if (cancelled || !iconsRef.current) return;
-      const paths = iconsRef.current.querySelectorAll<SVGGeometryElement>(
-        '[data-draw-path]'
-      );
-      paths.forEach((p, idx) => {
-        const len = p.getTotalLength ? p.getTotalLength() : 60;
-        gsap.set(p, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(p, {
-          strokeDashoffset: 0,
-          duration: 0.8,
-          delay: idx * 0.07,
-          ease: 'power3.out',
-        });
-      });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [iconsVisible, prefersReduced, iconsRef]);
+  const whyCard = approachCopy.cards[0];
+  const disciplineCard = approachCopy.cards[1];
 
   return (
     <section
@@ -47,7 +19,7 @@ export const ApproachSection: React.FC = () => {
       className="cw-section relative border-t border-[var(--line)]"
     >
       <Container>
-        <div className="mb-10 sm:mb-12 max-w-[44rem]">
+        <div className="mb-12 sm:mb-16 max-w-[46rem]">
           <p className="type-label text-[var(--emerald-bright)] mb-3">
             {approachCopy.eyebrow}
           </p>
@@ -56,50 +28,72 @@ export const ApproachSection: React.FC = () => {
           </RevealHeading>
         </div>
 
-        <div ref={iconsRef} className="relative grid grid-cols-1 gap-6 lg:grid-cols-2 lg:gap-10">
-          {/* Desktop thin emerald "wick" line connecting the two cards across the 40px gap */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none hidden lg:block absolute left-1/2 top-1/2 z-0 h-[1px] w-10 -translate-x-1/2 -translate-y-1/2 bg-gradient-to-r from-[var(--emerald)]/40 via-[var(--emerald-bright)] to-[var(--emerald)]/40"
-          >
-            <span className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-[var(--emerald-bright)] shadow-[0_0_12px_rgba(44,245,168,0.65)]" />
+        {/* Split editorial composition: no boxes, no icon tiles, divided by vertical emerald wick line */}
+        <div
+          ref={splitRef}
+          className="relative grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-0 border-t border-[var(--line)] pt-10 sm:pt-14"
+        >
+          {/* Left: Giant serif "The Why" */}
+          <div className="lg:col-span-5 lg:pr-10">
+            <p className="type-label text-[var(--text-dim)] mb-4">
+              {whyCard.label}
+            </p>
+            <h3 className="font-serif text-[clamp(2.5rem,4.8vw,4.1rem)] leading-[1.0] tracking-[-0.025em] mb-5">
+              <span className="text-silver-gradient">{whyCard.title}</span>
+            </h3>
+            <FadeUp delayMs={80}>
+              <p className="type-body text-[var(--text-muted)]">{whyCard.body}</p>
+            </FadeUp>
           </div>
 
-          {approachCopy.cards.map((card, index) => (
-            <ClipReveal key={card.id} delayMs={index * 90} className="h-full">
-              <Card className="h-full p-7 sm:p-9">
-                <div className="flex flex-col gap-6">
-                  <div className="flex items-center justify-between gap-4">
-                    <span className="type-label text-[var(--text-muted)]">
-                      {card.label}
-                    </span>
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--line)] bg-[var(--bg-raised)]">
-                      {card.id === 'why' ? (
-                        <WickIcon className="w-7 h-7" />
-                      ) : (
-                        <CandleBodyIcon className="w-7 h-7" />
-                      )}
-                    </div>
-                  </div>
+          {/* Center: Vertical emerald wick divider (desktop) / Horizontal emerald wick (mobile) */}
+          <div
+            aria-hidden="true"
+            className="hidden lg:flex lg:col-span-2 items-stretch justify-center py-1"
+          >
+            <div className="relative flex flex-col items-center">
+              <span
+                className="block w-[1px] flex-1 origin-top bg-gradient-to-b from-[var(--silver-2)]/40 via-[var(--emerald-bright)] to-[var(--silver-2)]/20"
+                style={
+                  prefersReduced
+                    ? undefined
+                    : {
+                        transform: inView ? 'scaleY(1)' : 'scaleY(0)',
+                        transition: 'transform 900ms cubic-bezier(0.22, 1, 0.36, 1)',
+                      }
+                }
+              />
+              <span
+                className="absolute top-1/2 -translate-y-1/2 h-2.5 w-2.5 rotate-45 bg-[var(--emerald-bright)] shadow-[0_0_12px_rgba(44,245,168,0.65)]"
+                style={
+                  prefersReduced
+                    ? undefined
+                    : {
+                        opacity: inView ? 1 : 0,
+                        transition: 'opacity 500ms ease 400ms',
+                      }
+                }
+              />
+            </div>
+          </div>
 
-                  <div>
-                    <h3 className="type-h2 text-[var(--text)] mb-3">
-                      <span
-                        className={
-                          card.id === 'why'
-                            ? 'text-silver-gradient'
-                            : 'italic text-[var(--emerald-bright)]'
-                        }
-                      >
-                        {card.title}
-                      </span>
-                    </h3>
-                    <p className="type-body text-[var(--text-muted)]">{card.body}</p>
-                  </div>
-                </div>
-              </Card>
-            </ClipReveal>
-          ))}
+          <div
+            aria-hidden="true"
+            className="lg:hidden h-[1px] w-full bg-gradient-to-r from-[var(--emerald-bright)]/60 via-[var(--line)] to-transparent"
+          />
+
+          {/* Right: Giant serif "The Discipline" */}
+          <div className="lg:col-span-5 lg:pl-10">
+            <p className="type-label text-[var(--text-dim)] mb-4">
+              {disciplineCard.label}
+            </p>
+            <h3 className="font-serif italic text-[clamp(2.5rem,4.8vw,4.1rem)] leading-[1.0] tracking-[-0.025em] text-[var(--emerald-bright)] mb-5">
+              {disciplineCard.title}
+            </h3>
+            <FadeUp delayMs={140}>
+              <p className="type-body text-[var(--text-muted)]">{disciplineCard.body}</p>
+            </FadeUp>
+          </div>
         </div>
       </Container>
     </section>

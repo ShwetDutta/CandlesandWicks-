@@ -320,7 +320,7 @@ export const HeroSection: React.FC = () => {
                     ? undefined
                     : {
                         opacity: 0,
-                        animation: 'cw-fade-in 550ms ease 200ms forwards',
+                        animation: 'cw-fade-in 420ms ease 0ms forwards',
                       }
                 }
               >
@@ -336,9 +336,8 @@ export const HeroSection: React.FC = () => {
                       prefersReduced
                         ? undefined
                         : {
-                            transform: 'translateY(108%)',
                             animation:
-                              'cw-line-mask 850ms cubic-bezier(0.22, 1, 0.36, 1) 850ms forwards',
+                              'cw-line-mask 680ms cubic-bezier(0.22, 1, 0.36, 1) both',
                           }
                     }
                   >
@@ -356,9 +355,8 @@ export const HeroSection: React.FC = () => {
                       prefersReduced
                         ? undefined
                         : {
-                            transform: 'translateY(108%)',
                             animation:
-                              'cw-line-mask 850ms cubic-bezier(0.22, 1, 0.36, 1) 960ms forwards',
+                              'cw-line-mask 680ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both',
                           }
                     }
                   >
@@ -377,9 +375,8 @@ export const HeroSection: React.FC = () => {
                   prefersReduced
                     ? undefined
                     : {
-                        opacity: 0,
                         animation:
-                          'cw-fade-in 700ms cubic-bezier(0.22, 1, 0.36, 1) 1150ms forwards',
+                          'cw-fade-in 550ms cubic-bezier(0.22, 1, 0.36, 1) 160ms both',
                       }
                 }
               >
@@ -394,9 +391,8 @@ export const HeroSection: React.FC = () => {
                   prefersReduced
                     ? undefined
                     : {
-                        opacity: 0,
                         animation:
-                          'cw-fade-in 650ms cubic-bezier(0.22, 1, 0.36, 1) 1320ms forwards',
+                          'cw-fade-in 550ms cubic-bezier(0.22, 1, 0.36, 1) 240ms both',
                       }
                 }
               >
@@ -423,9 +419,8 @@ export const HeroSection: React.FC = () => {
                   prefersReduced
                     ? undefined
                     : {
-                        opacity: 0,
                         animation:
-                          'cw-fade-in 650ms cubic-bezier(0.22, 1, 0.36, 1) 1480ms forwards',
+                          'cw-fade-in 550ms cubic-bezier(0.22, 1, 0.36, 1) 320ms both',
                       }
                 }
               >
@@ -454,7 +449,7 @@ export const HeroSection: React.FC = () => {
                   style={
                     prefersReduced
                       ? { opacity: 0.45 }
-                      : { animation: 'cw-fade-in 650ms ease 900ms forwards' }
+                      : { animation: 'cw-fade-in 650ms ease 220ms forwards' }
                   }
                 >
                   {RULER_TICKS.map((tick) => (
@@ -477,7 +472,7 @@ export const HeroSection: React.FC = () => {
                     opacity: prefersReduced ? 0.55 : 0,
                     animation: prefersReduced
                       ? undefined
-                      : 'cw-glow-pulse 900ms cubic-bezier(0.22, 1, 0.36, 1) 750ms forwards',
+                      : 'cw-glow-pulse 800ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards',
                   }}
                 />
 
@@ -512,7 +507,7 @@ export const HeroSection: React.FC = () => {
                               strokeDasharray: 1,
                               strokeDashoffset: 1,
                               animation:
-                                'cw-wick-draw 850ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards',
+                                'cw-wick-draw 700ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards',
                             }
                       }
                     />
@@ -524,7 +519,7 @@ export const HeroSection: React.FC = () => {
                       <div
                         className="h-16 w-full bg-gradient-to-b from-transparent via-[var(--emerald-bright)] to-transparent opacity-0"
                         style={{
-                          animation: 'cw-wick-shimmer 8s ease-in-out 2.2s infinite',
+                          animation: 'cw-wick-shimmer 8s ease-in-out 1.2s infinite',
                         }}
                       />
                     </div>
@@ -541,7 +536,7 @@ export const HeroSection: React.FC = () => {
                       opacity: prefersReduced ? 1 : 0,
                       animation: prefersReduced
                         ? undefined
-                        : 'cw-body-scale 650ms cubic-bezier(0.22, 1, 0.36, 1) 700ms forwards, cw-body-breathe 6s ease-in-out 2.2s infinite',
+                        : 'cw-body-scale 600ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards, cw-body-breathe 6s ease-in-out 1.1s infinite',
                     }}
                   />
                 </div>

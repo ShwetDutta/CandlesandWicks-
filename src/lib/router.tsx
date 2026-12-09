@@ -37,6 +37,11 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
 
   useEffect(() => {
     captureAttributionParams();
+    if (window.location.hash) {
+      window.setTimeout(() => {
+        scrollToAnchor(window.location.hash, true);
+      }, 60);
+    }
   }, []);
 
   useEffect(() => {

@@ -120,20 +120,20 @@
 }
 
 :root {
-  /* Core Surfaces */
-  --bg: #0A0D11;
-  --bg-raised: #0E1318;
-  --surface: #121820;
-  --surface-2: #18202A;
+  /* Neutral Charcoal Surfaces (no navy/blue cast) */
+  --bg: #0A0C0E;
+  --bg-raised: #0E1114;
+  --surface: #12161A;
+  --surface-2: #181C20;
 
   /* Hairlines */
-  --line: rgba(201, 209, 217, 0.10);
-  --line-strong: rgba(201, 209, 217, 0.18);
+  --line: rgba(212, 216, 220, 0.10);
+  --line-strong: rgba(212, 216, 220, 0.18);
 
   /* Ink & Neutrals */
-  --text: #E6EAEE;
-  --text-muted: #98A2AD;
-  --text-dim: #626C77;
+  --text: #EAECEF;
+  --text-muted: #9AA0A6;
+  --text-dim: #666C73;
 
   /* Brushed Silver (aligned with brand emblem) */
   --silver-1: #E4E8EC;
@@ -145,7 +145,7 @@
   --emerald: #10B981;
   --emerald-bright: #2CF5A8;
   --emerald-deep: #0B3B2E;
-  --emerald-glow: rgba(44, 245, 168, 0.32);
+  --emerald-glow: rgba(44, 245, 168, 0.28);
   --on-emerald: #04130D;
 
   /* Motion */
@@ -157,7 +157,7 @@
   --container-pad: clamp(20px, 5vw, 64px);
   --section-pad: clamp(64px, 7.5vw, 108px);
 
-  /* Typography Families (distinct names so @theme --font-sans/--font-mono never self-cycle) */
+  /* Typography Families */
   --font-display: 'Newsreader', 'Newsreader Fallback', Georgia, serif;
   --font-body: 'Inter Tight', 'Inter Tight Fallback', system-ui, -apple-system, sans-serif;
   --font-code: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;

@@ -4,9 +4,8 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { buildWaitlistHref } from '../../lib/navigation';
 import { Container } from '../layout/Container';
 import { Button } from '../ui/Button';
-import { Card } from '../ui/Card';
 import { Pill } from '../ui/Pill';
-import { FadeUp, RevealHeading } from '../ui/Reveal';
+import { ClipReveal, FadeUp, RevealHeading } from '../ui/Reveal';
 
 export const CommunitySection: React.FC = () => {
   const [selectedId, setSelectedId] = useState<string>(communityCopy.channels[0].id);
@@ -65,89 +64,92 @@ export const CommunitySection: React.FC = () => {
           </FadeUp>
         </div>
 
-        <Card spotlight={false} className="overflow-hidden">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] bg-[var(--bg-raised)]/80 px-5 py-3.5 sm:px-7">
-            <span className="type-label text-[var(--text-dim)]">
-              STRUCTURE PREVIEW
-            </span>
-            <Pill accent>{communityCopy.previewChip}</Pill>
-          </div>
+        {/* Hairline charcoal structure preview panel (no puffy rounded card) */}
+        <ClipReveal>
+          <div className="overflow-hidden rounded-[6px] border border-[var(--line)] bg-[var(--bg-raised)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-5 py-3.5 sm:px-7">
+              <span className="type-label text-[var(--text-dim)]">
+                STRUCTURE PREVIEW
+              </span>
+              <Pill accent>{communityCopy.previewChip}</Pill>
+            </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12">
-            {/* Channel list (left) */}
-            <div
-              role="tablist"
-              aria-label="Community channels preview"
-              className="lg:col-span-5 border-b border-[var(--line)] lg:border-b-0 lg:border-r p-3 sm:p-4 flex flex-col gap-1"
-            >
-              {communityCopy.channels.map((channel) => {
-                const isSelected = channel.id === selectedId;
-                return (
-                  <button
-                    key={channel.id}
-                    type="button"
-                    role="tab"
-                    id={`tab-${channel.id}`}
-                    aria-selected={isSelected}
-                    aria-controls={`panel-${channel.id}`}
-                    onClick={() => setSelectedId(channel.id)}
-                    onMouseEnter={() => setSelectedId(channel.id)}
-                    className={`flex min-h-[48px] w-full items-center justify-between rounded-xl px-4 py-2.5 text-left transition-colors duration-200 cursor-pointer ${
-                      isSelected
-                        ? 'bg-[var(--surface-2)] text-[var(--text)] border border-[var(--emerald-bright)]/35'
-                        : 'text-[var(--text-muted)] border border-transparent hover:bg-[var(--bg-raised)]/60 hover:text-[var(--text)]'
-                    }`}
-                  >
-                    <span className="inline-flex items-center gap-2.5 text-[0.95rem] font-medium">
+            <div className="grid grid-cols-1 lg:grid-cols-12">
+              {/* Channel list (left) */}
+              <div
+                role="tablist"
+                aria-label="Community channels preview"
+                className="lg:col-span-5 border-b border-[var(--line)] lg:border-b-0 lg:border-r p-3 sm:p-4 flex flex-col gap-1"
+              >
+                {communityCopy.channels.map((channel) => {
+                  const isSelected = channel.id === selectedId;
+                  return (
+                    <button
+                      key={channel.id}
+                      type="button"
+                      role="tab"
+                      id={`tab-${channel.id}`}
+                      aria-selected={isSelected}
+                      aria-controls={`panel-${channel.id}`}
+                      onClick={() => setSelectedId(channel.id)}
+                      onMouseEnter={() => setSelectedId(channel.id)}
+                      className={`flex min-h-[48px] w-full items-center justify-between rounded-[4px] px-4 py-2.5 text-left transition-colors duration-200 cursor-pointer ${
+                        isSelected
+                          ? 'bg-[var(--surface-2)] text-[var(--text)] border border-[var(--emerald-bright)]/35'
+                          : 'text-[var(--text-muted)] border border-transparent hover:bg-[var(--surface)] hover:text-[var(--text)]'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5 text-[0.95rem] font-medium">
+                        <span
+                          aria-hidden="true"
+                          className={`font-mono text-xs ${
+                            isSelected ? 'text-[var(--emerald-bright)]' : 'text-[var(--text-dim)]'
+                          }`}
+                        >
+                          #
+                        </span>
+                        <span>{channel.name}</span>
+                      </span>
                       <span
                         aria-hidden="true"
-                        className={`font-mono text-xs ${
-                          isSelected ? 'text-[var(--emerald-bright)]' : 'text-[var(--text-dim)]'
+                        className={`h-1.5 w-1.5 rounded-full transition-opacity ${
+                          isSelected ? 'bg-[var(--emerald-bright)] opacity-100' : 'opacity-0'
                         }`}
-                      >
-                        #
-                      </span>
-                      <span>{channel.name}</span>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full transition-opacity ${
-                        isSelected ? 'bg-[var(--emerald-bright)] opacity-100' : 'opacity-0'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Description pane (right) */}
-            <div
-              role="tabpanel"
-              id={`panel-${selectedChannel.id}`}
-              aria-labelledby={`tab-${selectedChannel.id}`}
-              className="lg:col-span-7 flex min-h-[168px] sm:min-h-[210px] flex-col justify-between p-6 sm:p-9 bg-[var(--surface)]"
-            >
-              <div>
-                <p className="type-label text-[var(--emerald-bright)] mb-3">
-                  # {selectedChannel.name}
-                </p>
-                <p className="font-serif text-[clamp(1.375rem,2.4vw,1.95rem)] leading-[1.28] text-[var(--text)]">
-                  {typedText}
-                  {!prefersReduced && typedText.length < selectedChannel.description.length && (
-                    <span
-                      aria-hidden="true"
-                      className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-[var(--emerald-bright)]"
-                    />
-                  )}
-                </p>
+                      />
+                    </button>
+                  );
+                })}
               </div>
 
-              <p className="type-label text-[11px] text-[var(--text-dim)] pt-6">
-                Channel topic preview only · Interactive access opens at launch
-              </p>
+              {/* Description pane (right) */}
+              <div
+                role="tabpanel"
+                id={`panel-${selectedChannel.id}`}
+                aria-labelledby={`tab-${selectedChannel.id}`}
+                className="lg:col-span-7 flex min-h-[168px] sm:min-h-[210px] flex-col justify-between p-6 sm:p-9 bg-[var(--surface)]"
+              >
+                <div>
+                  <p className="type-label text-[var(--emerald-bright)] mb-3">
+                    # {selectedChannel.name}
+                  </p>
+                  <p className="font-serif text-[clamp(1.375rem,2.4vw,1.95rem)] leading-[1.28] text-[var(--text)]">
+                    {typedText}
+                    {!prefersReduced && typedText.length < selectedChannel.description.length && (
+                      <span
+                        aria-hidden="true"
+                        className="ml-0.5 inline-block h-[1em] w-[2px] translate-y-[2px] bg-[var(--emerald-bright)]"
+                      />
+                    )}
+                  </p>
+                </div>
+
+                <p className="type-label text-[11px] text-[var(--text-dim)] pt-6">
+                  Channel topic preview only · Interactive access opens at launch
+                </p>
+              </div>
             </div>
           </div>
-        </Card>
+        </ClipReveal>
 
         <div className="mt-8 flex justify-start">
           <Button to={buildWaitlistHref()} location="community_preview" size="lg">

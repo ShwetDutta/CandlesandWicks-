@@ -84,18 +84,18 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
           hidden && !menuOpen ? '-translate-y-full' : 'translate-y-0'
         } ${
           scrolled || menuOpen
-            ? 'border-b border-[var(--line)] bg-[rgba(10,13,17,0.6)] backdrop-blur-[14px]'
+            ? 'border-b border-[var(--line)] bg-[rgba(10,12,14,0.72)] backdrop-blur-[14px]'
             : 'border-b border-transparent bg-transparent'
         }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center justify-between px-[clamp(20px,5vw,64px)]">
+        <div className="mx-auto flex h-[72px] w-full max-w-[1280px] items-center justify-between gap-2 px-[clamp(16px,4vw,64px)] overflow-x-clip">
           {/* Logo left — uses exact existing /logo.png */}
           <a
             href={buildHrefWithQuery('/')}
             onClick={handleBrandClick}
             aria-label={`${siteMeta.brandName} — Home`}
-            className="inline-flex min-h-[48px] shrink-0 items-center gap-3 rounded-full pr-2"
+            className="inline-flex min-h-[48px] min-w-0 shrink items-center gap-2 sm:gap-3 rounded-full pr-1 sm:pr-2"
           >
             <img
               src="/logo.png"
@@ -103,9 +103,9 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
               width={36}
               height={36}
               decoding="async"
-              className="h-[36px] w-[36px] shrink-0 rounded-full object-cover"
+              className="h-8 w-8 sm:h-9 sm:w-9 shrink-0 rounded-full object-cover"
             />
-            <span className="font-serif text-[1.35rem] font-medium tracking-[-0.015em] text-[var(--text)] whitespace-nowrap">
+            <span className="font-serif text-[1.125rem] sm:text-[1.35rem] font-medium tracking-[-0.015em] text-[var(--text)] whitespace-nowrap">
               Candles <span className="italic text-[var(--emerald-bright)]">&amp;</span> Wicks
             </span>
           </a>
@@ -132,7 +132,7 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
           </nav>
 
           {/* Right action area */}
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             {/* Desktop Waitlist Pill */}
             <div className="hidden lg:block">
               <Button
@@ -146,13 +146,13 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
             </div>
 
             {/* Mobile small Join pill + Hamburger */}
-            <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex items-center gap-1.5 lg:hidden">
               <Button
                 to={buildWaitlistHref()}
                 location="navbar_mobile"
                 size="sm"
                 showArrow={false}
-                className="px-4 text-[0.875rem]"
+                className="!px-3.5 text-[0.8125rem]"
               >
                 {navCopy.ctaMobile}
               </Button>
