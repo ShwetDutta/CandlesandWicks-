@@ -1,4 +1,3 @@
 export { useReducedMotion } from './useReducedMotion';
+export { useIsTouch } from './useIsTouch';
 export { useInView } from './useInView';
-export { useScrolled } from './useScrolled';
-export { useActiveStep } from './useActiveStep';

@@ -1,215 +1,374 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
 
 @theme {
-  --color-bg: #0A0D11;
-  --color-surface: #0F1318;
-  --color-surface-2: #151B22;
-  --color-footer: #07090C;
-  --color-line: rgba(201, 206, 214, 0.12);
-  --color-line-strong: rgba(201, 206, 214, 0.28);
-  --color-text: #E8ECF1;
-  --color-muted: #8D97A3;
-  --color-steel: #C9CED6;
-  --color-mint: #2CF5A8;
-  --color-mint-deep: #0B3B2E;
-  --color-on-mint: #04130D;
+  --color-bg: var(--bg);
+  --color-bg-raised: var(--bg-raised);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-text-dim: var(--text-dim);
+  --color-silver-1: var(--silver-1);
+  --color-silver-2: var(--silver-2);
+  --color-silver-3: var(--silver-3);
+  --color-emerald: var(--emerald);
+  --color-emerald-bright: var(--emerald-bright);
+  --color-emerald-deep: var(--emerald-deep);
+  --color-on-emerald: var(--on-emerald);
 
-  --font-display: 'Bricolage Grotesk', system-ui, sans-serif;
-  --font-body: 'Hanken Grotesk', system-ui, sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-serif: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
 }
 
-:root {
-  --bg: #0A0D11;
-  --surface: #0F1318;
-  --surface-2: #151B22;
-  --footer: #07090C;
-  --line: rgba(201, 206, 214, 0.12);
-  --line-strong: rgba(201, 206, 214, 0.28);
-  --text: #E8ECF1;
-  --muted: #8D97A3;
-  --steel: #C9CED6;
-  --mint: #2CF5A8;
-  --mint-deep: #0B3B2E;
-  --on-mint: #04130D;
+@layer base {
+  html {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
 
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
-}
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    overflow-x: clip;
+    max-width: 100vw;
+    min-height: 100dvh;
+  }
 
-::selection {
-  background: var(--mint);
-  color: var(--on-mint);
-}
+  ::selection {
+    background-color: var(--emerald-bright);
+    color: var(--on-emerald);
+  }
 
-html, body {
-  scroll-behavior: smooth;
-  background-color: var(--bg);
-  color: var(--text);
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
-  overflow-x: clip;
-  max-width: 100vw;
-}
+  :focus-visible {
+    outline: 2px solid var(--emerald-bright);
+    outline-offset: 3px;
+  }
 
-/* Scroll targets offset */
-[id] {
-  scroll-margin-top: 88px;
-}
-
-/* Typography Utility Classes */
-.font-bricolage {
-  font-family: 'Bricolage Grotesk', system-ui, sans-serif;
-  font-variation-settings: "opsz" 96;
-}
-
-.font-hanken {
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
-}
-
-.font-mono-plex {
-  font-family: 'IBM Plex Mono', ui-monospace, monospace;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-}
-
-.text-h1 {
-  font-family: 'Bricolage Grotesk', system-ui, sans-serif;
-  font-variation-settings: "opsz" 96;
-  font-weight: 500;
-  font-size: clamp(38px, 5.2vw, 84px);
-  line-height: 0.96;
-  letter-spacing: -0.04em;
-  text-wrap: balance;
-}
-
-@media (max-width: 639px) {
-  .text-h1 {
-    font-size: clamp(34px, 8.5vw, 48px);
-    line-height: 0.98;
+  [id] {
+    scroll-margin-top: 96px;
   }
 }
 
-.text-h2 {
-  font-family: 'Bricolage Grotesk', system-ui, sans-serif;
-  font-variation-settings: "opsz" 96;
-  font-weight: 500;
-  font-size: clamp(40px, 6vw, 96px);
+/* ==========================================================================
+   Typography Fluid Scale
+   ========================================================================== */
+
+.type-display-xl {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(3.25rem, 11vw, 9rem);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.type-display-l {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.5rem, 7vw, 5.5rem);
   line-height: 0.98;
-  letter-spacing: -0.04em;
-  max-width: 13em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 
-.text-h3 {
-  font-family: 'Bricolage Grotesk', system-ui, sans-serif;
-  font-variation-settings: "opsz" 96;
-  font-weight: 500;
-  font-size: clamp(28px, 3.4vw, 48px);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+.type-h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
-.text-kicker {
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
-  font-weight: 500;
-  font-size: 14px;
-}
-
-.text-lead {
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
+.type-h3 {
+  font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(18px, 1.5vw, 21px);
-  line-height: 1.55;
-  max-width: 32em;
-  text-wrap: pretty;
-}
-
-.text-body {
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
-  font-weight: 400;
-  font-size: 17px;
-  line-height: 1.65;
-  max-width: 36em;
-  text-wrap: pretty;
-}
-
-@media (max-width: 639px) {
-  .text-body {
-    font-size: 16px;
-  }
-}
-
-.text-large-statement {
-  font-family: 'Bricolage Grotesk', system-ui, sans-serif;
-  font-variation-settings: "opsz" 96;
-  font-weight: 500;
-  font-size: clamp(26px, 3vw, 42px);
+  font-size: clamp(1.25rem, 2.4vw, 1.75rem);
   line-height: 1.15;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
+  letter-spacing: -0.01em;
 }
 
-.text-numeral-large {
-  font-family: 'Bricolage Grotesk', system-ui, sans-serif;
-  font-weight: 500;
-  font-size: clamp(120px, 15vw, 220px);
-  line-height: 0.8;
-  letter-spacing: -0.06em;
-  color: var(--steel);
-}
-
-.text-disclaimer {
-  font-family: 'Hanken Grotesk', system-ui, sans-serif;
+.type-body {
+  font-family: var(--font-sans);
   font-weight: 400;
-  font-size: 13px;
+  font-size: 1.0625rem;
   line-height: 1.65;
+  max-width: 62ch;
 }
 
-/* Chamfer polygon utilities */
-.chamfer-btn {
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+.type-small {
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.55;
 }
 
-.chamfer-tag {
-  clip-path: polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 6px 100%, 0 calc(100% - 6px));
+.type-label {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
 }
 
-.chamfer-panel {
-  clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+.text-silver-gradient {
+  background: var(--silver-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-@media (max-width: 639px) {
-  .chamfer-panel {
-    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+/* ==========================================================================
+   Surfaces, Cards & Performance Containment
+   ========================================================================== */
+
+.cw-card {
+  position: relative;
+  background-color: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  overflow: hidden;
+  transition: border-color 280ms var(--ease-reveal);
+}
+
+.cw-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(228, 232, 236, 0.22) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .cw-card:hover {
+    border-color: var(--line-strong);
   }
 }
 
-.chamfer-nav-btn {
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px));
+.below-fold {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 700px;
 }
 
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--surface-2);
-  border-radius: 0px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--mint);
+/* ==========================================================================
+   Hero Intro & Idle Keyframes (GPU-only transform + opacity + stroke-dashoffset)
+   ========================================================================== */
+
+@keyframes cw-wick-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
-/* Reduced Motion Override */
+@keyframes cw-body-scale {
+  0% {
+    transform: scaleY(0.05) scaleX(0.9);
+    opacity: 0;
+  }
+  65% {
+    transform: scaleY(1.04) scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(1) scaleX(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cw-glow-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.75);
+  }
+  55% {
+    opacity: 0.95;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+}
+
+@keyframes cw-body-breathe {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.03);
+  }
+}
+
+@keyframes cw-wick-shimmer {
+  0% {
+    transform: translateY(-25%);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  55% {
+    transform: translateY(115%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(115%);
+    opacity: 0;
+  }
+}
+
+@keyframes cw-scroll-cue {
+  0% {
+    transform: scaleY(0);
+    transform-origin: top;
+    opacity: 0;
+  }
+  30% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
+  }
+  70% {
+    transform: scaleY(1);
+    transform-origin: bottom;
+    opacity: 1;
+  }
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+    opacity: 0;
+  }
+}
+
+@keyframes cw-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cw-line-mask {
+  from {
+    transform: translateY(110%);
+  }
+  to {
+    transform: translateY(0%);
+  }
+}
+
+/* Marquee */
+@keyframes cw-marquee-left {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes cw-marquee-right {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.marquee-track-left {
+  animation: cw-marquee-left 36s linear infinite;
+}
+
+.marquee-track-right {
+  animation: cw-marquee-right 52s linear infinite;
+}
+
+.marquee-wrapper:hover .marquee-track-left,
+.marquee-wrapper:hover .marquee-track-right {
+  animation-play-state: paused;
+}
+
+/* Ambient gradient mesh slow drift */
+@keyframes cw-ambient-drift {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    transform: translate3d(3%, -2%, 0) scale(1.04);
+  }
+  66% {
+    transform: translate3d(-2%, 3%, 0) scale(0.98);
+  }
+}
+
+.ambient-drift {
+  animation: cw-ambient-drift 60s ease-in-out infinite;
+}
+
+/* Touch tactile press */
+@media (hover: none), (pointer: coarse) {
+  .touch-press:active {
+    transform: scale(0.98);
+    box-shadow: 0 0 24px rgba(44, 245, 168, 0.22);
+  }
+}
+
+/* Hide scrollbars cleanly for mobile horizontal snap track */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* ==========================================================================
+   Reduced Motion Safeguards
+   ========================================================================== */
 @media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  html {
     scroll-behavior: auto !important;
+  }
+
+  .marquee-track-left,
+  .marquee-track-right,
+  .ambient-drift,
+  [data-hero-animate] {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 180ms !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

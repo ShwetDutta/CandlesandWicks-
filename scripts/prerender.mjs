@@ -1,0 +1,111 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const ROOT = process.cwd();
+const DIST_DIR = path.join(ROOT, 'dist');
+const SSR_DIR = path.join(ROOT, 'dist-ssr');
+const TEMPLATE_PATH = path.join(DIST_DIR, 'index.html');
+
+const ROUTES = [
+  {
+    route: '/',
+    outFile: path.join(DIST_DIR, 'index.html'),
+    title: 'Candles & Wicks | Trading Education & Market Research',
+    description:
+      'Fundamentals for the why. Algorithms for the discipline. Trading education, market research and systematic thinking for retail traders.',
+    canonical: 'https://candlesandwicks.si/',
+  },
+  {
+    route: '/waitlist',
+    outFile: path.join(DIST_DIR, 'waitlist', 'index.html'),
+    title: 'Join the Waitlist | Candles & Wicks',
+    description:
+      'Join the Candles & Wicks waitlist to be notified when the trading education and research community opens.',
+    canonical: 'https://candlesandwicks.si/waitlist',
+  },
+  {
+    route: '/privacy',
+    outFile: path.join(DIST_DIR, 'privacy', 'index.html'),
+    title: 'Privacy Policy | Candles & Wicks',
+    description: 'Privacy policy for Candles & Wicks.',
+    canonical: 'https://candlesandwicks.si/privacy',
+  },
+  {
+    route: '/terms',
+    outFile: path.join(DIST_DIR, 'terms', 'index.html'),
+    title: 'Terms of Use | Candles & Wicks',
+    description: 'Terms of use for Candles & Wicks.',
+    canonical: 'https://candlesandwicks.si/terms',
+  },
+  {
+    route: '/risk-disclaimer',
+    outFile: path.join(DIST_DIR, 'risk-disclaimer', 'index.html'),
+    title: 'Risk Disclaimer | Candles & Wicks',
+    description: 'Educational risk disclaimer for Candles & Wicks.',
+    canonical: 'https://candlesandwicks.si/risk-disclaimer',
+  },
+  {
+    route: '/404',
+    outFile: path.join(DIST_DIR, '404.html'),
+    title: 'Page Not Found | Candles & Wicks',
+    description: 'The requested page could not be found on Candles & Wicks.',
+    canonical: 'https://candlesandwicks.si/404',
+  },
+];
+
+function escapeHtml(str) {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function run() {
+  const template = fs.readFileSync(TEMPLATE_PATH, 'utf-8');
+  const entryPath = path.join(SSR_DIR, 'entry-server.js');
+  const { renderRoute } = await import(pathToFileURL(entryPath).href);
+
+  for (const item of ROUTES) {
+    const appHtml = renderRoute(item.route);
+    let html = template.replace('<div id="root"></div>', `<div id="root">${appHtml}</div>`);
+
+    const safeTitle = escapeHtml(item.title);
+    const safeDesc = escapeHtml(item.description);
+
+    html = html
+      .replace(/<title>[\s\S]*?<\/title>/, `<title>${safeTitle}</title>`)
+      .replace(
+        /<meta name="description" content="[^"]*"\s*\/>/,
+        `<meta name="description" content="${safeDesc}" />`
+      )
+      .replace(
+        /<link rel="canonical" href="[^"]*"\s*\/>/,
+        `<link rel="canonical" href="${item.canonical}" />`
+      )
+      .replace(
+        /<meta property="og:title" content="[^"]*"\s*\/>/,
+        `<meta property="og:title" content="${safeTitle}" />`
+      )
+      .replace(
+        /<meta property="og:description" content="[^"]*"\s*\/>/,
+        `<meta property="og:description" content="${safeDesc}" />`
+      )
+      .replace(
+        /<meta property="og:url" content="[^"]*"\s*\/>/,
+        `<meta property="og:url" content="${item.canonical}" />`
+      );
+
+    fs.mkdirSync(path.dirname(item.outFile), { recursive: true });
+    fs.writeFileSync(item.outFile, html, 'utf-8');
+    console.log(`Prerendered ${item.route} -> ${path.relative(ROOT, item.outFile)}`);
+  }
+
+  fs.rmSync(SSR_DIR, { recursive: true, force: true });
+}
+
+run().catch((err) => {
+  console.error('Prerender failed:', err);
+  process.exit(1);
+});

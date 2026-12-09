@@ -3,19 +3,14 @@ import React from 'react';
 interface ContainerProps {
   children: React.ReactNode;
   className?: string;
-  as?: React.ElementType;
 }
 
-export const Container: React.FC<ContainerProps> = ({
-  children,
-  className = '',
-  as: Component = 'div',
-}) => {
+export const Container: React.FC<ContainerProps> = ({ children, className = '' }) => {
   return (
-    <Component
-      className={`mx-auto w-full max-w-[1360px] px-[clamp(20px,4.5vw,72px)] ${className}`}
+    <div
+      className={`mx-auto w-full max-w-[1280px] px-[clamp(20px,5vw,64px)] ${className}`}
     >
       {children}
-    </Component>
+    </div>
   );
 };

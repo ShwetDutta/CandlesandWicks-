@@ -2,16 +2,22 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0A0D11" />
 
     <!-- Favicon -->
     <link rel="icon" type="image/png" href="/logo.png" />
     <link rel="apple-touch-icon" href="/logo.png" />
 
+    <!-- Self-Hosted Hero-Critical Font Preloads -->
+    <link rel="preload" href="/fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-tight-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/inter-tight-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin />
+
     <!-- SEO Meta Tags -->
     <title>Candles &amp; Wicks | Trading Education &amp; Market Research</title>
-    <meta name="description" content="Explore market movements through trading education, market research and systematic thinking. Join the Candles &amp; Wicks community for retail traders." />
+    <meta name="description" content="Explore market movements through trading education, market research and systematic thinking. Join the Candles &amp; Wicks waitlist." />
     <link rel="canonical" href="https://candlesandwicks.si/" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
 
@@ -19,7 +25,7 @@
     <meta property="og:locale" content="en_US" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Candles &amp; Wicks | Trading Education &amp; Market Research" />
-    <meta property="og:description" content="Explore market movements through trading education, market research and systematic thinking. Join the Candles &amp; Wicks community for retail traders." />
+    <meta property="og:description" content="Explore market movements through trading education, market research and systematic thinking. Join the Candles &amp; Wicks waitlist." />
     <meta property="og:url" content="https://candlesandwicks.si/" />
     <meta property="og:site_name" content="Candles &amp; Wicks" />
     <meta property="og:image" content="https://candlesandwicks.si/og-image.png" />
@@ -34,14 +40,9 @@
     <meta name="twitter:site" content="@_candlesandwick" />
     <meta name="twitter:creator" content="@_candlesandwick" />
     <meta name="twitter:title" content="Candles &amp; Wicks | Trading Education &amp; Market Research" />
-    <meta name="twitter:description" content="Explore market movements through trading education, market research and systematic thinking. Join the Candles &amp; Wicks community for retail traders." />
+    <meta name="twitter:description" content="Explore market movements through trading education, market research and systematic thinking. Join the Candles &amp; Wicks waitlist." />
     <meta name="twitter:image" content="https://candlesandwicks.si/og-image.png" />
     <meta name="twitter:image:alt" content="Candles &amp; Wicks — Trading Education &amp; Market Research" />
-
-    <!-- Google Fonts: Bricolage Grotesk (Display), Hanken Grotesk (Body/UI), IBM Plex Mono (Data labels) -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesk:opsz,wght@12..96,500;12..96,600&family=Hanken+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
 
     <!-- JSON-LD Structured Data: WebSite & Organization -->
     <script type="application/ld+json">
@@ -53,7 +54,7 @@
           "@id": "https://candlesandwicks.si/#website",
           "url": "https://candlesandwicks.si/",
           "name": "Candles & Wicks",
-          "description": "Trading education, market research and systematic thinking for traders.",
+          "description": "Trading education, market research and systematic thinking for retail traders.",
           "publisher": {
             "@id": "https://candlesandwicks.si/#organization"
           },
@@ -64,7 +65,6 @@
           "@id": "https://candlesandwicks.si/#organization",
           "name": "Candles & Wicks",
           "url": "https://candlesandwicks.si/",
-          "email": "contact@candlesandwicks.si",
           "sameAs": [
             "https://www.instagram.com/_candlesandwicks_",
             "https://www.linkedin.com/company/candles-and-wicks/",
@@ -80,17 +80,17 @@
             "height": "1024"
           },
           "image": "https://candlesandwicks.si/og-image.png",
-          "description": "Trading education, research and systematic thinking for traders who want to understand why markets move, not just what the chart shows."
+          "description": "Understand the why. Build the discipline. Trading education, market research and systematic thinking."
         }
       ]
     }
     </script>
   </head>
-  <body class="bg-[#0A0D11] text-[#E8ECF1] antialiased">
+  <body class="bg-[#0A0D11] text-[#E6EAEE] antialiased">
     <noscript>
-      <div style="padding: 2rem; text-align: center; color: #E8ECF1; font-family: sans-serif;">
-        <p><strong>Candles &amp; Wicks</strong> — Trading education, market research, and systematic thinking for traders.</p>
-        <p>Please enable JavaScript to experience the full interactive website.</p>
+      <div style="padding: 2rem; text-align: center; color: #E6EAEE; font-family: system-ui, sans-serif; background: #0A0D11;">
+        <p><strong>Candles &amp; Wicks</strong> — Learn the markets the way we trade them: fundamentals for the why, algorithms for the discipline.</p>
+        <p style="margin-top: 1rem;"><a href="/waitlist" style="color: #2CF5A8; text-decoration: underline;">Join the waitlist</a></p>
       </div>
     </noscript>
     <div id="root"></div>

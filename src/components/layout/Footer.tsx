@@ -1,81 +1,164 @@
 import React from 'react';
-import { Badge } from '../brand/Badge';
-import { Wordmark } from '../brand/Wordmark';
+import { footerCopy, navCopy, siteMeta } from '../../content/copy';
+import { trackEvent } from '../../lib/analytics';
+import { buildHrefWithQuery, buildWaitlistHref } from '../../lib/navigation';
+import { useRouter } from '../../lib/routerContext';
 import { Container } from './Container';
-import { siteConfig } from '../../config/site';
-import { InstagramIcon, LinkedInIcon, MailIcon, XIcon } from '../ui/Icons';
-
-const CURRENT_YEAR = new Date().getFullYear();
+import { InstagramIcon, LinkedInIcon, XIcon } from '../ui/Icons';
 
 export const Footer: React.FC = () => {
-  const getSocialIcon = (icon?: string) => {
-    switch (icon) {
-      case 'instagram':
-        return <InstagramIcon className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />;
-      case 'linkedin':
-        return <LinkedInIcon className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />;
-      case 'x':
-        return <XIcon className="w-3.5 h-3.5 shrink-0 transition-transform duration-200 group-hover:scale-110" />;
+  const { navigate } = useRouter();
+
+  const handleRouteClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    to: string,
+    label: string
+  ) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+      return;
+    }
+    e.preventDefault();
+    trackEvent('nav_click', { target: `footer_${label}` });
+    navigate(to);
+  };
+
+  const renderSocialIcon = (label: string) => {
+    switch (label) {
+      case 'X':
+        return <XIcon className="w-4 h-4 shrink-0" />;
+      case 'Instagram':
+        return <InstagramIcon className="w-4 h-4 shrink-0" />;
       default:
-        return null;
+        return <LinkedInIcon className="w-4 h-4 shrink-0" />;
     }
   };
 
   return (
-    <footer className="bg-[var(--footer)] text-[var(--text)] border-t border-[var(--line)] py-16">
+    <footer
+      id="site-footer"
+      className="relative overflow-hidden border-t border-[var(--line)] bg-[var(--bg-raised)] pt-16 sm:pt-24"
+    >
       <Container>
-        <div className="flex flex-col gap-12">
-          {/* Top Row: Brand & Social Links */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-            <div className="flex items-center gap-3">
-              <Badge size={48} alt="" loading="lazy" />
-              <Wordmark size="large" />
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
+          {/* Brand + descriptor */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <a
+              href={buildHrefWithQuery('/')}
+              onClick={(e) => handleRouteClick(e, '/', 'brand')}
+              className="inline-flex min-h-[48px] w-fit items-center gap-3 rounded-full pr-2"
+            >
+              <img
+                src="/logo.png"
+                alt=""
+                width={42}
+                height={42}
+                loading="lazy"
+                decoding="async"
+                className="h-[42px] w-[42px] shrink-0 rounded-full object-cover"
+              />
+              <span className="font-serif text-[1.6rem] tracking-[-0.015em] text-[var(--text)]">
+                Candles <span className="italic text-[var(--emerald-bright)]">&amp;</span> Wicks
+              </span>
+            </a>
+
+            <p className="type-small max-w-[38ch] text-[var(--text-muted)]">
+              {siteMeta.descriptor}
+            </p>
+          </div>
+
+          {/* Nav Links */}
+          <div className="lg:col-span-3">
+            <p className="type-label text-[var(--text-dim)] mb-3">Navigation</p>
+            <ul className="flex flex-col gap-1">
+              {navCopy.links.map((link) => (
+                <li key={link.href}>
+                  <a
+                    href={`/${link.href}`}
+                    onClick={(e) => handleRouteClick(e, link.href, link.label)}
+                    className="inline-flex min-h-[44px] items-center text-[0.9375rem] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+              <li>
+                <a
+                  href={buildWaitlistHref()}
+                  onClick={(e) => handleRouteClick(e, '/waitlist', 'waitlist')}
+                  className="inline-flex min-h-[44px] items-center text-[0.9375rem] font-medium text-[var(--emerald-bright)] transition-opacity hover:opacity-85"
+                >
+                  {navCopy.ctaDesktop}
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Socials & Legal */}
+          <div className="lg:col-span-4 flex flex-col gap-8">
+            <div>
+              <p className="type-label text-[var(--text-dim)] mb-3">Connect</p>
+              <ul className="flex flex-wrap gap-3">
+                {footerCopy.socials.map((social) => (
+                  <li key={social.label}>
+                    <a
+                      href={social.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${social.label} — ${social.handle} (opens in a new tab)`}
+                      className="inline-flex min-h-[48px] items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)]/60 px-4 text-[0.875rem] text-[var(--text-muted)] transition-colors hover:border-[var(--emerald-bright)]/40 hover:text-[var(--text)]"
+                    >
+                      {renderSocialIcon(social.label)}
+                      <span>{social.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
             </div>
 
-            {/* Socials & Contact */}
-            <nav className="flex items-center md:justify-end gap-x-6 gap-y-3 flex-wrap" aria-label="Social and Contact Links">
-              {siteConfig.socials.map((item, idx) => (
-                <a
-                  key={idx}
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="group inline-flex items-center gap-2 font-hanken font-medium text-[15px] text-[var(--muted)] hover:text-[var(--text)] transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--text)] focus-visible:outline-offset-2"
-                >
-                  {getSocialIcon(item.icon)}
-                  <span>{item.label}</span>
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
-              ))}
-
-              {siteConfig.contactEmail && (
-                <a
-                  href={`mailto:${siteConfig.contactEmail}`}
-                  aria-label={`Email ${siteConfig.contactEmail}`}
-                  className="group inline-flex items-center gap-2 font-hanken font-medium text-[15px] text-[var(--muted)] hover:text-[var(--text)] transition-colors duration-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[var(--text)] focus-visible:outline-offset-2"
-                >
-                  <MailIcon className="w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110" />
-                  <span>{siteConfig.contactEmail}</span>
-                </a>
-              )}
-            </nav>
-          </div>
-
-          {/* Divider */}
-          <div className="w-full h-[1px] bg-[var(--line)]" />
-
-          {/* Bottom Row: Disclaimer & Copyright */}
-          <div className="flex flex-col gap-6">
-            <p className="font-hanken text-[13px] leading-[1.65] text-[var(--muted)] max-w-[64ch]">
-              Trading and investing involve risk, including the possible loss of capital. Candles &amp; Wicks provides educational and informational content only. Nothing on this page is financial advice, a recommendation, or an offer to buy or sell any instrument, and nothing here is a guarantee of future results. Past performance does not indicate future results. Make your own decisions and consider speaking to a licensed professional. {siteConfig.legalReviewTag}
-            </p>
-
-            <p className="font-hanken text-[13px] text-[var(--muted)]/70">
-              &copy; {CURRENT_YEAR} Candles &amp; Wicks. All rights reserved.
-            </p>
+            <div>
+              <p className="type-label text-[var(--text-dim)] mb-2">Legal</p>
+              <ul className="flex flex-wrap gap-x-6 gap-y-1">
+                {footerCopy.legalLinks.map((legal) => (
+                  <li key={legal.to}>
+                    <a
+                      href={buildHrefWithQuery(legal.to)}
+                      onClick={(e) => handleRouteClick(e, legal.to, legal.label)}
+                      className="inline-flex min-h-[44px] items-center text-[0.875rem] text-[var(--text-muted)] transition-colors hover:text-[var(--text)]"
+                    >
+                      {legal.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </div>
+
+        {/* Disclaimer & Copyright */}
+        <div className="mt-14 border-t border-[var(--line)] pt-8 flex flex-col gap-4">
+          <p className="type-small max-w-[74ch] text-[var(--text-muted)]">
+            {siteMeta.fullDisclaimer}
+          </p>
+          <p className="type-small text-[var(--text-dim)]">{siteMeta.copyright}</p>
+        </div>
       </Container>
+
+      {/* Giant faint display serif wordmark cropped at bottom edge with gradient mask */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none relative mt-10 select-none overflow-hidden px-2"
+      >
+        <p
+          className="text-center font-serif text-[clamp(3.75rem,14.5vw,13.5rem)] leading-[0.76] tracking-[-0.03em] text-[var(--text)]/[0.045] whitespace-nowrap"
+          style={{
+            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 92%)',
+            WebkitMaskImage:
+              'linear-gradient(to bottom, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 92%)',
+          }}
+        >
+          Candles <span className="italic">&amp;</span> Wicks
+        </p>
+      </div>
     </footer>
   );
 };
