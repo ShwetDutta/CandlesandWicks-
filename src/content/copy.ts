@@ -4,15 +4,6 @@
  * Edit all visible copy, founder placeholders, social URLs, and route metadata here.
  */
 
-export interface FounderProfile {
-  id: 'madhav' | 'mahith';
-  name: string;
-  role: string;
-  bio: string;
-  imageBase: string;
-  alt: string;
-}
-
 export interface ChannelPreview {
   id: string;
   name: string;
@@ -252,27 +243,15 @@ export const communityCopy = {
 
 export const foundersCopy = {
   eyebrow: 'THE FOUNDERS',
-  heading: 'Built by traders, not resellers.',
-  founders: [
-    {
-      id: 'madhav',
-      name: 'Madhav',
-      role: '[Role: to be supplied]',
-      bio: '[Bio: to be supplied by founders]',
-      imageBase: '/founders/madhav',
-      alt: 'Madhav — Candles & Wicks founder placeholder portrait',
-    },
-    {
-      id: 'mahith',
-      name: 'Mahith',
-      role: '[Role: to be supplied]',
-      bio: '[Bio: to be supplied by founders]',
-      imageBase: '/founders/mahith',
-      alt: 'Mahith — Candles & Wicks founder placeholder portrait',
-    },
-  ] satisfies FounderProfile[],
+  heading: 'A word from the founders.',
   // NOTE: Founders must confirm the line below ("7+ years in forex. 5 years studying fundamentals and macro.") before launch.
   sharedExperienceLine: '7+ years in forex. 5 years studying fundamentals and macro.',
+  video: {
+    src: '/video.mp4',
+    title: 'Founder introduction',
+    playLabel: 'Play founder introduction',
+    caption: 'Hear directly from the founders before joining the waitlist.',
+  },
 } as const;
 
 export const scopeCopy = {

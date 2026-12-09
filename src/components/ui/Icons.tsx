@@ -22,6 +22,18 @@ export const ArrowRightIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) =
   </svg>
 );
 
+export const PlayIcon: React.FC<IconProps> = ({ className = 'w-5 h-5' }) => (
+  <svg
+    className={className}
+    viewBox="0 0 20 20"
+    fill="currentColor"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  >
+    <path d="M6.25 4.25L15.75 10L6.25 15.75V4.25Z" />
+  </svg>
+);
+
 export const ChevronDownIcon: React.FC<IconProps> = ({ className = 'w-4 h-4' }) => (
   <svg
     className={className}

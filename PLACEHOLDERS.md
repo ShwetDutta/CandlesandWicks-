@@ -6,9 +6,7 @@ All copy, placeholders, and links live centrally in [`src/content/copy.ts`](src/
 
 | Item | Current Value / State | Where to Update |
 | :--- | :--- | :--- |
-| **Founder Photos** | 4:5 silhouette placeholders (`public/founders/madhav-*.{avif,webp}`, `mahith-*.{avif,webp}`) | Replace files in `public/founders/` |
-| **Founder Roles** | `[Role: to be supplied]` | `src/content/copy.ts` (`foundersCopy.founders`) |
-| **Founder Bios** | `[Bio: to be supplied by founders]` | `src/content/copy.ts` (`foundersCopy.founders`) |
+| **Founder Introduction Video** | Configured to `/video.mp4` (`public/video.mp4`) inside `#founders` | `src/content/copy.ts` (`foundersCopy.video`) |
 | **Shared Experience Line** | `"7+ years in forex. 5 years studying fundamentals and macro."` (confirm before launch) | `src/content/copy.ts` (`foundersCopy.sharedExperienceLine`) |
 | **LinkedIn URL** | `https://www.linkedin.com/company/candles-and-wicks/` (carried over from prior config; confirm before launch) | `src/content/copy.ts` (`footerCopy.socials`) and `index.html` |
 | **Legal Page Copy** | `"Final text to be supplied."` on `/privacy`, `/terms`, `/risk-disclaimer` | `src/content/copy.ts` / `src/pages/LegalPage.tsx` |

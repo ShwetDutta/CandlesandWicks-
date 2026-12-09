@@ -24,12 +24,8 @@ npm run preview  # Preview production build
 ### 1. Edit Site Copy
 All visible copy, section headings, channel previews, FAQ items, social URLs, and route metadata live in [`src/content/copy.ts`](src/content/copy.ts).
 
-### 2. Swap Founder Photos & Bios
-1. Replace the placeholder portraits in `public/founders/`:
-   - `madhav-400.avif`, `madhav-800.avif`, `madhav-400.webp`, `madhav-800.webp`
-   - `mahith-400.avif`, `mahith-800.avif`, `mahith-400.webp`, `mahith-800.webp`
-   (Recommended ratio: `4:5`, e.g., `400x500` and `800x1000`.)
-2. Update `role`, `bio`, and confirm `sharedExperienceLine` inside `foundersCopy` in [`src/content/copy.ts`](src/content/copy.ts).
+### 2. Swap the Founder Video
+Replace `public/video.mp4` or update `foundersCopy.video` inside [`src/content/copy.ts`](src/content/copy.ts), and confirm `sharedExperienceLine` before launch.
 
 ### 3. Add the Waitlist Form
 The `/waitlist` page (`src/pages/WaitlistPage.tsx`) renders a reserved `<WaitlistForm />` slot imported from [`src/components/ui/WaitlistSlot.tsx`](src/components/ui/WaitlistSlot.tsx). Replace the `WaitlistForm` implementation there when your waitlist provider is ready.
