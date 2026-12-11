@@ -1,7 +1,7 @@
 import React from 'react';
 import { footerCopy, navCopy, siteMeta } from '../../content/copy';
 import { trackEvent } from '../../lib/analytics';
-import { buildHrefWithQuery, buildWaitlistHref } from '../../lib/navigation';
+import { buildHrefWithQuery, buildEarlyAccessHref } from '../../lib/navigation';
 import { useRouter } from '../../lib/routerContext';
 import { Container } from './Container';
 import { InstagramIcon, LinkedInIcon, XIcon } from '../ui/Icons';
@@ -83,8 +83,8 @@ export const Footer: React.FC = () => {
               ))}
               <li>
                 <a
-                  href={buildWaitlistHref()}
-                  onClick={(e) => handleRouteClick(e, '/waitlist', 'waitlist')}
+                  href={buildEarlyAccessHref()}
+                  onClick={(e) => handleRouteClick(e, '/waitlist', 'early_access')}
                   className="inline-flex min-h-[40px] items-center text-[0.9375rem] font-medium text-[var(--emerald-bright)] transition-opacity hover:opacity-85"
                 >
                   {navCopy.ctaDesktop}

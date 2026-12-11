@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { foundersCopy } from '../../content/copy';
 import { trackEvent } from '../../lib/analytics';
-import { buildWaitlistHref } from '../../lib/navigation';
+import { buildEarlyAccessHref } from '../../lib/navigation';
 import { Container } from '../layout/Container';
 import { Button } from '../ui/Button';
 import { PlayIcon } from '../ui/Icons';
@@ -79,6 +79,7 @@ export const FoundersSection: React.FC = () => {
             {isPlaying ? (
               <video
                 src={foundersCopy.video.src}
+                poster={foundersCopy.video.poster}
                 controls
                 autoPlay
                 playsInline
@@ -88,23 +89,47 @@ export const FoundersSection: React.FC = () => {
               </video>
             ) : (
               <div className="relative h-full w-full">
+                {/* Hidden metadata reader for duration label without obscuring custom thumbnail */}
                 <video
                   ref={previewVideoRef}
-                  src={`${foundersCopy.video.src}#t=0.5`}
+                  src={foundersCopy.video.src}
                   preload="metadata"
                   muted
                   playsInline
                   onLoadedMetadata={handleLoadedMetadata}
                   aria-hidden="true"
-                  className="h-full w-full object-cover opacity-75"
+                  className="hidden"
                 />
+
+                {/* Custom thumbnail image (AVIF + WebP srcSet) */}
+                <picture>
+                  <source
+                    type="image/avif"
+                    srcSet={`${foundersCopy.video.posterBase}-800.avif 800w, ${foundersCopy.video.posterBase}-1600.avif 1600w`}
+                    sizes="(max-width: 767px) 92vw, 1152px"
+                  />
+                  <source
+                    type="image/webp"
+                    srcSet={`${foundersCopy.video.posterBase}-800.webp 800w, ${foundersCopy.video.posterBase}-1600.webp 1600w`}
+                    sizes="(max-width: 767px) 92vw, 1152px"
+                  />
+                  <img
+                    src={foundersCopy.video.poster}
+                    alt={foundersCopy.video.posterAlt}
+                    width={1600}
+                    height={900}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover"
+                  />
+                </picture>
 
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg)]/90 via-[var(--bg)]/20 to-[var(--bg)]/45"
+                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[var(--bg)]/65 via-transparent to-[var(--bg)]/35"
                 />
 
-                <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-4 p-5 sm:p-7">
+                <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-4 p-4 sm:p-6">
                   <span className="type-label text-[var(--text)]/90">
                     {foundersCopy.video.title}
                   </span>
@@ -115,20 +140,21 @@ export const FoundersSection: React.FC = () => {
                   )}
                 </div>
 
-                <div className="absolute inset-0 flex flex-col items-center justify-center p-4">
-                  <button
-                    type="button"
-                    onClick={handlePlay}
-                    aria-label={foundersCopy.video.playLabel}
-                    className="group relative flex h-[72px] w-[72px] sm:h-[88px] sm:w-[88px] items-center justify-center rounded-full bg-[var(--emerald-bright)] text-[var(--on-emerald)] shadow-[0_0_32px_rgba(44,245,168,0.4)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-105 touch-press cursor-pointer"
-                  >
+                {/* Bottom-right play trigger so centered thumbnail typography stays unobstructed */}
+                <button
+                  type="button"
+                  onClick={handlePlay}
+                  aria-label={foundersCopy.video.playLabel}
+                  className="group absolute inset-0 flex items-end justify-end p-4 sm:p-7 cursor-pointer"
+                >
+                  <span className="relative flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-full bg-[var(--emerald-bright)] text-[var(--on-emerald)] shadow-[0_0_32px_rgba(44,245,168,0.45)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 touch-press">
                     <span
                       aria-hidden="true"
                       className="pointer-events-none absolute -inset-2 rounded-full border border-[var(--emerald-bright)]/40 opacity-0 transition-all duration-300 group-hover:scale-110 group-hover:opacity-100"
                     />
-                    <PlayIcon className="h-6 w-6 sm:h-7 sm:w-7 translate-x-[2px]" />
-                  </button>
-                </div>
+                    <PlayIcon className="h-5 w-5 sm:h-6 sm:w-6 translate-x-[1.5px]" />
+                  </span>
+                </button>
               </div>
             )}
           </div>
@@ -140,11 +166,11 @@ export const FoundersSection: React.FC = () => {
             </p>
 
             <Button
-              to={buildWaitlistHref()}
+              to={buildEarlyAccessHref()}
               location="founders_video"
               size="sm"
             >
-              Join the waitlist
+              {foundersCopy.video.cta}
             </Button>
           </div>
         </ScaleReveal>

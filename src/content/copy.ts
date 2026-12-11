@@ -26,6 +26,7 @@ export const siteMeta = {
   contactEmail: 'contact@candlesandwicks.si',
   copyright: '© 2026 Candles & Wicks',
   descriptor: 'Trading education, market research and systematic thinking.',
+  noPaymentMicrocopy: 'No payment needed to request access.',
   shortDisclaimer: 'Educational only. Not financial advice. Trading involves risk of loss.',
   fullDisclaimer:
     'Educational only. Not financial advice. Trading involves risk of loss. Candles & Wicks does not provide buy or sell recommendations. Hypothetical or past performance is not indicative of future results.',
@@ -35,13 +36,13 @@ export const routeMeta = {
   home: {
     title: 'Candles & Wicks | Trading Education & Market Research',
     description:
-      'Fundamentals for the why. Algorithms for the discipline. Trading education, market research and systematic thinking for retail traders.',
+      'Explore market movements through trading education, market research and systematic thinking. Request early access to the Candles & Wicks community for retail traders.',
     path: '/',
   },
-  waitlist: {
-    title: 'Join the Waitlist | Candles & Wicks',
+  earlyAccess: {
+    title: 'Request early access | Candles & Wicks',
     description:
-      'Join the Candles & Wicks waitlist to be notified when the trading education and research community opens.',
+      'Request early access to be notified when the Candles & Wicks trading education and research community opens.',
     path: '/waitlist',
   },
   privacy: {
@@ -75,8 +76,8 @@ export const navCopy = {
     { label: 'Founders', href: '#founders' },
     { label: 'FAQ', href: '#faq' },
   ],
-  ctaDesktop: 'Join the waitlist',
-  ctaMobile: 'Join',
+  ctaDesktop: 'Request early access',
+  ctaMobile: 'Early access',
 } as const;
 
 export const heroCopy = {
@@ -87,7 +88,7 @@ export const heroCopy = {
   headlineLine2Emphasis: 'discipline.',
   subhead:
     'Fundamentals for the why. Algorithms for the discipline. Education for retail traders who want to understand how markets move, and why plans break.',
-  primaryCta: 'Join the waitlist',
+  primaryCta: 'Request early access',
   secondaryCta: 'See how we think',
   trustChips: [
     'Education, not signals',
@@ -99,9 +100,10 @@ export const heroCopy = {
     'MACRO',
     'RATES',
     'INFLATION',
-    'GOLD',
-    'S&P 500',
-    'USDJPY',
+    'CENTRAL BANKS',
+    'CURRENCIES',
+    'COMMODITIES',
+    'EQUITIES',
     'RISK MANAGEMENT',
     'TRADER PSYCHOLOGY',
     'BACKTESTING',
@@ -211,7 +213,7 @@ export const communityCopy = {
   subhead:
     'A structured learning journey with direct discussion with the founders and other members. Not a signals group.',
   previewChip: 'Preview of the structure. Opening soon.',
-  cta: 'Join the waitlist',
+  cta: 'Request early access',
   channels: [
     {
       id: 'newsroom',
@@ -248,9 +250,13 @@ export const foundersCopy = {
   sharedExperienceLine: '7+ years in forex. 5 years studying fundamentals and macro.',
   video: {
     src: '/video.mp4',
+    posterBase: '/video-poster',
+    poster: '/video-poster-1600.webp',
+    posterAlt: 'Understand the market beyond the chart — Candles & Wicks founder introduction',
     title: 'Founder introduction',
     playLabel: 'Play founder introduction',
-    caption: 'Hear directly from the founders before joining the waitlist.',
+    caption: 'Hear directly from the founders before requesting early access.',
+    cta: 'Request early access',
   },
 } as const;
 
@@ -298,12 +304,19 @@ export const faqCopy = {
     {
       id: 'opening',
       question: 'When does the community open?',
-      answer: "Join the waitlist and we'll let you know when the doors open.",
+      answer: "Request early access and we'll let you know when the doors open.",
+    },
+    // CONFIRM WITH FOUNDERS: early-access signups are admitted before general opening.
+    {
+      id: 'early-access',
+      question: 'What does early access mean?',
+      answer:
+        "It means you're on the list before the community opens. We'll email you when it's time to join, and we'll ask a few quick questions so we can tailor what we share.",
     },
     {
       id: 'cost',
       question: 'What will it cost?',
-      answer: 'Details will be shared with the waitlist when the community opens.',
+      answer: 'Details will be shared via email when the community opens.',
     },
     {
       id: 'software',
@@ -313,9 +326,9 @@ export const faqCopy = {
     },
     {
       id: 'markets',
-      question: 'Which markets do you cover?',
+      question: 'Which markets do you teach?',
       answer:
-        'Mainly gold (XAUUSD), the S&P 500 and USDJPY, plus the macro themes that move them.',
+        'We teach the concepts behind how markets work, so you can apply them to any market or pair you want to trade or research. Macro, rates, risk, psychology and systematic thinking carry across instruments.',
     },
   ] satisfies FaqItem[],
 } as const;
@@ -323,8 +336,8 @@ export const faqCopy = {
 export const finalCtaCopy = {
   headlinePrefix: 'Understand the ',
   headlineEmphasis: 'why.',
-  subtext: 'Join the waitlist and get notified when the community opens.',
-  cta: 'Join the waitlist',
+  subtext: "Request early access and we'll let you know when the community opens.",
+  cta: 'Request early access',
 } as const;
 
 export const footerCopy = {
@@ -354,10 +367,10 @@ export const footerCopy = {
   ],
 } as const;
 
-export const waitlistCopy = {
-  eyebrow: 'WAITLIST',
-  heading: 'Join the waitlist',
-  body: 'The waitlist opens here shortly.',
+export const earlyAccessCopy = {
+  eyebrow: 'EARLY ACCESS',
+  heading: 'Request early access',
+  body: 'Early access opens here shortly.',
   backLabel: 'Back to overview',
 } as const;
 
@@ -369,7 +382,7 @@ export const legalCopy = {
 export const notFoundCopy = {
   eyebrow: '404',
   heading: 'This page does not exist.',
-  body: 'The route you requested could not be found. Return to the main research overview or join the waitlist.',
+  body: 'The route you requested could not be found. Return to the main research overview or request early access.',
   homeCta: 'Return home',
-  waitlistCta: 'Join the waitlist',
+  earlyAccessCta: 'Request early access',
 } as const;

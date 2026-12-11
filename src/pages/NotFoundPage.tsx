@@ -1,6 +1,6 @@
 import React from 'react';
 import { notFoundCopy } from '../content/copy';
-import { buildHrefWithQuery, buildWaitlistHref } from '../lib/navigation';
+import { buildHrefWithQuery, buildEarlyAccessHref } from '../lib/navigation';
 import { Container } from '../components/layout/Container';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -33,8 +33,8 @@ export const NotFoundPage: React.FC = () => {
                 >
                   {notFoundCopy.homeCta}
                 </Button>
-                <Button to={buildWaitlistHref()} location="not_found_waitlist">
-                  {notFoundCopy.waitlistCta}
+                <Button to={buildEarlyAccessHref()} location="not_found_early_access">
+                  {notFoundCopy.earlyAccessCta}
                 </Button>
               </div>
             </div>

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { heroCopy } from '../../content/copy';
-import { buildWaitlistHref } from '../../lib/navigation';
+import { buildEarlyAccessHref } from '../../lib/navigation';
 import { Button } from '../ui/Button';
 
 interface StickyMobileCtaProps {
@@ -80,7 +80,7 @@ export const StickyMobileCta: React.FC<StickyMobileCtaProps> = ({
       style={{ paddingBottom: 'max(12px, env(safe-area-inset-bottom, 0px))' }}
     >
       <Button
-        to={buildWaitlistHref()}
+        to={buildEarlyAccessHref()}
         location="sticky_mobile_bar"
         size="md"
         className="w-full"

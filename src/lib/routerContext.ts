@@ -28,7 +28,7 @@ export function normalizeRoute(pathname: string): AppRoute {
 export function getRouteSeo(route: AppRoute) {
   switch (route) {
     case '/waitlist':
-      return routeMeta.waitlist;
+      return routeMeta.earlyAccess;
     case '/privacy':
       return routeMeta.privacy;
     case '/terms':

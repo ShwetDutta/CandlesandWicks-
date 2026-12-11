@@ -13,15 +13,15 @@ const ROUTES = [
     outFile: path.join(DIST_DIR, 'index.html'),
     title: 'Candles & Wicks | Trading Education & Market Research',
     description:
-      'Fundamentals for the why. Algorithms for the discipline. Trading education, market research and systematic thinking for retail traders.',
+      'Explore market movements through trading education, market research and systematic thinking. Request early access to the Candles & Wicks community for retail traders.',
     canonical: 'https://candlesandwicks.si/',
   },
   {
     route: '/waitlist',
     outFile: path.join(DIST_DIR, 'waitlist', 'index.html'),
-    title: 'Join the Waitlist | Candles & Wicks',
+    title: 'Request early access | Candles & Wicks',
     description:
-      'Join the Candles & Wicks waitlist to be notified when the trading education and research community opens.',
+      'Request early access to be notified when the Candles & Wicks trading education and research community opens.',
     canonical: 'https://candlesandwicks.si/waitlist',
   },
   {

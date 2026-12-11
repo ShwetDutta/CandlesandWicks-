@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { navCopy, siteMeta } from '../../content/copy';
 import { trackEvent } from '../../lib/analytics';
-import { buildHrefWithQuery, buildWaitlistHref } from '../../lib/navigation';
+import { buildHrefWithQuery, buildEarlyAccessHref } from '../../lib/navigation';
 import { useRouter } from '../../lib/routerContext';
 import { Button } from '../ui/Button';
 import { MobileMenu } from './MobileMenu';
@@ -133,10 +133,10 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
 
           {/* Right action area */}
           <div className="flex shrink-0 items-center gap-2">
-            {/* Desktop Waitlist Pill */}
+            {/* Desktop Early Access Pill */}
             <div className="hidden lg:block">
               <Button
-                to={buildWaitlistHref()}
+                to={buildEarlyAccessHref()}
                 location="navbar_desktop"
                 size="sm"
                 showArrow={false}
@@ -148,7 +148,7 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
             {/* Mobile small Join pill + Hamburger */}
             <div className="flex items-center gap-1.5 lg:hidden">
               <Button
-                to={buildWaitlistHref()}
+                to={buildEarlyAccessHref()}
                 location="navbar_mobile"
                 size="sm"
                 showArrow={false}

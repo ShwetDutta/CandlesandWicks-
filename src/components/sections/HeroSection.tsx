@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
-import { heroCopy } from '../../content/copy';
+import { heroCopy, siteMeta } from '../../content/copy';
 import { useIsTouch } from '../../hooks/useIsTouch';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { buildWaitlistHref, scrollToAnchor } from '../../lib/navigation';
+import { buildEarlyAccessHref, scrollToAnchor } from '../../lib/navigation';
 import { loadGsap } from '../../lib/motion';
 import { Container } from '../layout/Container';
 import { Button } from '../ui/Button';
@@ -386,7 +386,7 @@ export const HeroSection: React.FC = () => {
               {/* CTAs */}
               <div
                 data-hero-animate
-                className="flex flex-wrap items-center gap-3 sm:gap-4 pt-1"
+                className="flex flex-col items-start gap-2.5 pt-1"
                 style={
                   prefersReduced
                     ? undefined
@@ -396,18 +396,23 @@ export const HeroSection: React.FC = () => {
                       }
                 }
               >
-                <Button to={buildWaitlistHref()} location="hero_primary" size="lg">
-                  {heroCopy.primaryCta}
-                </Button>
-                <Button
-                  to="#approach"
-                  onClick={handleSecondaryClick}
-                  variant="ghost"
-                  size="lg"
-                  showArrow={false}
-                >
-                  {heroCopy.secondaryCta}
-                </Button>
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4">
+                  <Button to={buildEarlyAccessHref()} location="hero_primary" size="lg">
+                    {heroCopy.primaryCta}
+                  </Button>
+                  <Button
+                    to="#approach"
+                    onClick={handleSecondaryClick}
+                    variant="ghost"
+                    size="lg"
+                    showArrow={false}
+                  >
+                    {heroCopy.secondaryCta}
+                  </Button>
+                </div>
+                <p className="font-mono text-[12px] text-[var(--text-dim)]">
+                  {siteMeta.noPaymentMicrocopy}
+                </p>
               </div>
 
               {/* Trust Chips */}

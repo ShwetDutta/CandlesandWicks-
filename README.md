@@ -27,8 +27,25 @@ All visible copy, section headings, channel previews, FAQ items, social URLs, an
 ### 2. Swap the Founder Video
 Replace `public/video.mp4` or update `foundersCopy.video` inside [`src/content/copy.ts`](src/content/copy.ts), and confirm `sharedExperienceLine` before launch.
 
-### 3. Add the Waitlist Form
-The `/waitlist` page (`src/pages/WaitlistPage.tsx`) renders a reserved `<WaitlistForm />` slot imported from [`src/components/ui/WaitlistSlot.tsx`](src/components/ui/WaitlistSlot.tsx). Replace the `WaitlistForm` implementation there when your waitlist provider is ready.
+### 3. Add the Early Access Form
+The `/waitlist` page (`src/pages/WaitlistPage.tsx`) renders a reserved `<EarlyAccessForm />` slot imported from [`src/components/ui/EarlyAccessForm.tsx`](src/components/ui/EarlyAccessForm.tsx). Replace the `EarlyAccessForm` implementation there when your form provider is ready.
+
+## Early access form (to build later)
+
+Planned fields for `<EarlyAccessForm />`:
+
+- **Step 1:**
+  - Name
+  - Email
+- **Step 2 (optional):**
+  - Country
+  - Trading experience (`none` / `under 1 year` / `1-3 years` / `3+ years`)
+  - Markets traded
+  - What they want (`learn` / `use the software` / `both`)
+  - WhatsApp (optional)
+  - `"How would you like to be involved?"` with options: `"Learn"`, `"Learn and share what I know"`, `"Help shape it"`
+
+> **Compliance requirement:** A published privacy policy (`/privacy`) and an explicit consent line must be in place before the form collects any personal data.
 
 ### 4. Change the Color Palette
 Update the CSS variables in [`src/styles/tokens.css`](src/styles/tokens.css) (`--bg`, `--surface`, `--emerald`, `--emerald-bright`, `--silver-1..3`, etc.). Tailwind v4 `@theme` in [`src/index.css`](src/index.css) maps directly to those variables.

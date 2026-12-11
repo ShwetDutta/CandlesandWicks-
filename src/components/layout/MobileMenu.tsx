@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { footerCopy, navCopy, siteMeta } from '../../content/copy';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { trackEvent } from '../../lib/analytics';
-import { buildWaitlistHref } from '../../lib/navigation';
+import { buildEarlyAccessHref } from '../../lib/navigation';
 import { useRouter } from '../../lib/routerContext';
 import { Button } from '../ui/Button';
 import { InstagramIcon, LinkedInIcon, XIcon } from '../ui/Icons';
@@ -149,7 +149,7 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
 
           <div className="pt-6">
             <Button
-              to={buildWaitlistHref()}
+              to={buildEarlyAccessHref()}
               location="mobile_menu"
               size="lg"
               className="w-full"

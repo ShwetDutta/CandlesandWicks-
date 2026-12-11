@@ -65,7 +65,7 @@ export function buildHrefWithQuery(pathname: string): string {
   return `${basePath}${qs}${hash ? `#${hash}` : ''}`;
 }
 
-export function buildWaitlistHref(): string {
+export function buildEarlyAccessHref(): string {
   return buildHrefWithQuery('/waitlist');
 }
 

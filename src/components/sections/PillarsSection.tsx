@@ -17,7 +17,7 @@ const STAGE_META = [
   {
     caption: 'One event. Many reactions.',
     ariaSummary:
-      'Conceptual diagram: an event node sends ripples across Rates, Dollar, Gold, and Equities lanes.',
+      'Conceptual diagram: an event node sends ripples across Rates, Currencies, Commodities, and Equities lanes.',
   },
   {
     caption: 'Rules first. Trades second.',

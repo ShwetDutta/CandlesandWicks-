@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { communityCopy } from '../../content/copy';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { buildWaitlistHref } from '../../lib/navigation';
+import { buildEarlyAccessHref } from '../../lib/navigation';
 import { Container } from '../layout/Container';
 import { Button } from '../ui/Button';
 import { Pill } from '../ui/Pill';
@@ -152,7 +152,7 @@ export const CommunitySection: React.FC = () => {
         </ClipReveal>
 
         <div className="mt-8 flex justify-start">
-          <Button to={buildWaitlistHref()} location="community_preview" size="lg">
+          <Button to={buildEarlyAccessHref()} location="community_preview" size="lg">
             {communityCopy.cta}
           </Button>
         </div>

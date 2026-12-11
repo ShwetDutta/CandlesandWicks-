@@ -9,14 +9,14 @@ interface VisualProps {
 
 const MACRO_LANES = [
   { label: 'RATES', y: 74, delay: 0.55 },
-  { label: 'DOLLAR', y: 128, delay: 0.9 },
-  { label: 'GOLD', y: 182, delay: 1.25 },
+  { label: 'CURRENCIES', y: 128, delay: 0.9 },
+  { label: 'COMMODITIES', y: 182, delay: 1.25 },
   { label: 'EQUITIES', y: 236, delay: 1.6 },
 ];
 
 /**
  * 01 Macro explained:
- * Emerald EVENT node expanding concentric arcs across 4 lanes (RATES, DOLLAR, GOLD, EQUITIES),
+ * Emerald EVENT node expanding concentric arcs across 4 lanes (RATES, CURRENCIES, COMMODITIES, EQUITIES),
  * causing a gentle staggered ripple displacement per lane. Loops every 6s.
  */
 export const MacroVisual: React.FC<VisualProps> = ({ active }) => {

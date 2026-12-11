@@ -1,7 +1,7 @@
 import React from 'react';
-import { finalCtaCopy } from '../../content/copy';
+import { finalCtaCopy, siteMeta } from '../../content/copy';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
-import { buildWaitlistHref } from '../../lib/navigation';
+import { buildEarlyAccessHref } from '../../lib/navigation';
 import { Container } from '../layout/Container';
 import { Button } from '../ui/Button';
 import { FadeUp, RevealHeading } from '../ui/Reveal';
@@ -53,10 +53,13 @@ export const FinalCtaSection: React.FC = () => {
             <p className="type-body text-[var(--text-muted)]">{finalCtaCopy.subtext}</p>
           </FadeUp>
 
-          <FadeUp delayMs={140} className="mt-7">
-            <Button to={buildWaitlistHref()} location="final_cta" size="lg">
+          <FadeUp delayMs={140} className="mt-7 flex flex-col items-center gap-3">
+            <Button to={buildEarlyAccessHref()} location="final_cta" size="lg">
               {finalCtaCopy.cta}
             </Button>
+            <p className="font-mono text-[12px] text-[var(--text-dim)]">
+              {siteMeta.noPaymentMicrocopy}
+            </p>
           </FadeUp>
         </div>
       </Container>
