@@ -75,7 +75,7 @@ export const navCopy = {
     { label: 'Pillars', href: '#pillars' },
     { label: 'Process', href: '#process' },
     { label: 'Community', href: '#community' },
-    { label: 'Founders', href: '#founders' },
+    { label: 'Founder', href: '#founders' },
     { label: 'FAQ', href: '#faq' },
   ],
   ctaDesktop: 'Request early access',
@@ -255,8 +255,8 @@ export const communityCopy = {
 } as const;
 
 export const foundersCopy = {
-  eyebrow: 'THE FOUNDERS',
-  heading: 'A word from the founders.',
+  eyebrow: 'THE FOUNDER',
+  heading: 'A word from the founder.',
   // NOTE: Founders must confirm the line below ("7+ years in forex. 5 years studying fundamentals and macro.") before launch.
   sharedExperienceLine: '7+ years in forex. 5 years studying fundamentals and macro.',
   video: {
@@ -266,7 +266,7 @@ export const foundersCopy = {
     posterAlt: 'Understand the market beyond the chart — Candles & Wicks founder introduction',
     title: 'Founder introduction',
     playLabel: 'Play founder introduction',
-    caption: 'Hear directly from the founders before requesting early access.',
+    caption: 'Hear directly from the founder before requesting early access.',
     cta: 'Request early access',
   },
 } as const;
