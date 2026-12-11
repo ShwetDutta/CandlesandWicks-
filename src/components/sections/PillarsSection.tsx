@@ -229,10 +229,10 @@ export const PillarsSection: React.FC = () => {
       className="relative border-t border-[var(--line)]"
     >
       {/* DESKTOP (1024px+ & non-reduced-motion): Pinned Editorial Index + Live 7:6 Stage */}
-      {!prefersReduced && (
+      <div className={prefersReduced ? 'hidden' : 'hidden lg:block'}>
         <div
           ref={desktopWrapRef}
-          className="hidden lg:block py-12 xl:py-16"
+          className="py-12 xl:py-16"
         >
           <Container>
             <div className="mb-7 max-w-[42rem]">
@@ -360,7 +360,7 @@ export const PillarsSection: React.FC = () => {
             </div>
           </Container>
         </div>
-      )}
+      </div>
 
       {/* MOBILE (< 1024px) AND REDUCED MOTION (all screens): Stacked Hairline Blocks */}
       <div className={`${prefersReduced ? 'block' : 'lg:hidden'} cw-section`}>

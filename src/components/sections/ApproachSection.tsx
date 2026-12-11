@@ -35,9 +35,6 @@ export const ApproachSection: React.FC = () => {
         >
           {/* Left: Giant serif "The Why" */}
           <div className="lg:col-span-5 lg:pr-10">
-            <p className="type-label text-[var(--text-dim)] mb-4">
-              {whyCard.label}
-            </p>
             <h3 className="font-serif text-[clamp(2.5rem,4.8vw,4.1rem)] leading-[1.0] tracking-[-0.025em] mb-5">
               <span className="text-silver-gradient">{whyCard.title}</span>
             </h3>
@@ -84,9 +81,6 @@ export const ApproachSection: React.FC = () => {
 
           {/* Right: Giant serif "The Discipline" */}
           <div className="lg:col-span-5 lg:pl-10">
-            <p className="type-label text-[var(--text-dim)] mb-4">
-              {disciplineCard.label}
-            </p>
             <h3 className="font-serif italic text-[clamp(2.5rem,4.8vw,4.1rem)] leading-[1.0] tracking-[-0.025em] text-[var(--emerald-bright)] mb-5">
               {disciplineCard.title}
             </h3>

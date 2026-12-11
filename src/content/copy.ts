@@ -6,8 +6,10 @@
 
 export interface ChannelPreview {
   id: string;
+  number: string;
   name: string;
   description: string;
+  caption: string;
 }
 
 export interface FaqItem {
@@ -123,13 +125,11 @@ export const approachCopy = {
   cards: [
     {
       id: 'why',
-      label: '01 / THE WICK',
       title: 'The Why',
       body: 'Macro explained. We break down economic data, central banks and geopolitics so you understand why markets moved, not just what price did.',
     },
     {
       id: 'discipline',
-      label: '02 / THE BODY',
       title: 'The Discipline',
       body: 'Systematic thinking. We show how rule-based approaches are researched, built and tested, so a plan runs the way it was written.',
     },
@@ -213,32 +213,43 @@ export const communityCopy = {
   subhead:
     'A structured learning journey with direct discussion with the founders and other members. Not a signals group.',
   previewChip: 'Preview of the structure. Opening soon.',
+  illustrativeNote: 'Illustrative preview. Not real messages or members.',
   cta: 'Request early access',
   channels: [
     {
       id: 'newsroom',
+      number: '01',
       name: 'Newsroom',
       description: 'News and economic updates, with interpretation. No entry calls.',
+      caption: 'WHY IT MOVED',
     },
     {
       id: 'knowledge-sharing',
+      number: '02',
       name: 'Knowledge sharing',
       description: 'Structured lessons and archived content, organised as a journey.',
+      caption: 'A JOURNEY, NOT A PILE',
     },
     {
       id: 'technical-discussions',
+      number: '03',
       name: 'Technical discussions',
       description: 'Building and testing trading software, and the tools behind it.',
+      caption: 'BUILT IN THE OPEN',
     },
     {
       id: 'tools',
+      number: '04',
       name: 'Tools',
       description: 'The tools we use, shared with members.',
+      caption: 'THE TOOLKIT',
     },
     {
       id: 'banter',
+      number: '05',
       name: 'Banter',
       description: 'General chat with like-minded traders.',
+      caption: 'REAL CONVERSATION',
     },
   ] satisfies ChannelPreview[],
 } as const;

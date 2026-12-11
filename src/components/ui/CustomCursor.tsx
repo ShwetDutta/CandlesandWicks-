@@ -9,6 +9,7 @@ export const CustomCursor: React.FC = () => {
   const ringRef = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
   const [hoveringInteractive, setHoveringInteractive] = useState(false);
+  const [cursorLabel, setCursorLabel] = useState<string | null>(null);
 
   const enabled = !isTouch && !prefersReduced;
 
@@ -36,10 +37,15 @@ export const CustomCursor: React.FC = () => {
         target?.closest('a, button, [role="button"], input, summary')
       );
       setHoveringInteractive(interactive);
+
+      const labelHost = target?.closest<HTMLElement>('[data-cursor-label]');
+      const nextLabel = labelHost?.dataset.cursorLabel ?? null;
+      setCursorLabel((prev) => (prev === nextLabel ? prev : nextLabel));
     };
 
     const handleLeave = () => {
       setVisible(false);
+      setCursorLabel(null);
     };
 
     const tick = () => {
@@ -47,9 +53,11 @@ export const CustomCursor: React.FC = () => {
       ringX += (mouseX - ringX) * 0.18;
       ringY += (mouseY - ringY) * 0.18;
       if (ringRef.current) {
-        ringRef.current.style.transform = `translate3d(${ringX - 18}px, ${ringY - 18}px, 0) scale(${
-          hoveringInteractive ? 1.45 : 1
-        })`;
+        const half = cursorLabel ? 36 : 18;
+        const scale = cursorLabel ? 1 : hoveringInteractive ? 1.45 : 1;
+        ringRef.current.style.transform = `translate3d(${ringX - half}px, ${
+          ringY - half
+        }px, 0) scale(${scale})`;
       }
       rafId = window.requestAnimationFrame(tick);
     };
@@ -78,7 +86,7 @@ export const CustomCursor: React.FC = () => {
       document.removeEventListener('mouseleave', handleLeave);
       document.removeEventListener('visibilitychange', handleVisibility);
     };
-  }, [enabled, hoveringInteractive]);
+  }, [enabled, hoveringInteractive, cursorLabel]);
 
   if (!enabled) return null;
 
@@ -91,16 +99,26 @@ export const CustomCursor: React.FC = () => {
     >
       <div
         ref={dotRef}
-        className="fixed top-0 left-0 w-[10px] h-[10px] rounded-full bg-[var(--emerald-bright)] shadow-[0_0_12px_rgba(44,245,168,0.65)] will-change-transform"
+        className={`fixed top-0 left-0 w-[10px] h-[10px] rounded-full bg-[var(--emerald-bright)] shadow-[0_0_12px_rgba(44,245,168,0.65)] will-change-transform transition-opacity duration-150 ${
+          cursorLabel ? 'opacity-0' : 'opacity-100'
+        }`}
       />
       <div
         ref={ringRef}
-        className={`fixed top-0 left-0 w-[36px] h-[36px] rounded-full border will-change-transform transition-[border-color,background-color] duration-200 ${
-          hoveringInteractive
-            ? 'border-[var(--emerald-bright)]/80 bg-[var(--emerald-bright)]/8'
-            : 'border-[var(--silver-2)]/40 bg-transparent'
+        className={`fixed top-0 left-0 flex items-center justify-center rounded-full border will-change-transform transition-[width,height,border-color,background-color] duration-200 ${
+          cursorLabel
+            ? 'w-[72px] h-[72px] border-[var(--emerald-bright)]/75 bg-[var(--bg)]/85 backdrop-blur-xs'
+            : hoveringInteractive
+              ? 'w-[36px] h-[36px] border-[var(--emerald-bright)]/80 bg-[var(--emerald-bright)]/8'
+              : 'w-[36px] h-[36px] border-[var(--silver-2)]/40 bg-transparent'
         }`}
-      />
+      >
+        {cursorLabel && (
+          <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-[var(--emerald-bright)]">
+            {cursorLabel}
+          </span>
+        )}
+      </div>
     </div>
   );
 };
