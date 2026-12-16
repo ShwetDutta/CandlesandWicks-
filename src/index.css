@@ -298,6 +298,23 @@
   }
 }
 
+@keyframes cw-step-wipe {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+    clip-path: inset(10% 0% 0% 0%);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(0% 0% 0% 0%);
+  }
+}
+
+.cw-step-wipe-enter {
+  animation: cw-step-wipe 520ms var(--ease-reveal) both;
+}
+
 /* Marquee */
 @keyframes cw-marquee-left {
   from {

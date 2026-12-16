@@ -25,6 +25,14 @@ const ROUTES = [
     canonical: 'https://candlesandwicks.si/waitlist',
   },
   {
+    route: '/waitlist/thank-you',
+    outFile: path.join(DIST_DIR, 'waitlist', 'thank-you', 'index.html'),
+    title: 'Thanks | Candles & Wicks',
+    description: 'Confirmation for requesting early access to Candles & Wicks.',
+    canonical: 'https://candlesandwicks.si/waitlist/thank-you',
+    noindex: true,
+  },
+  {
     route: '/privacy',
     outFile: path.join(DIST_DIR, 'privacy', 'index.html'),
     title: 'Privacy Policy | Candles & Wicks',
@@ -95,6 +103,14 @@ async function run() {
       .replace(
         /<meta property="og:url" content="[^"]*"\s*\/>/,
         `<meta property="og:url" content="${item.canonical}" />`
+      )
+      .replace(
+        /<meta name="robots" content="[^"]*"\s*\/>/,
+        `<meta name="robots" content="${
+          item.noindex || item.route === '/404'
+            ? 'noindex, nofollow'
+            : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+        }" />`
       );
 
     fs.mkdirSync(path.dirname(item.outFile), { recursive: true });

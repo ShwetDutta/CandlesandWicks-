@@ -4,6 +4,7 @@ import { routeMeta } from '../content/copy';
 export type AppRoute =
   | '/'
   | '/waitlist'
+  | '/waitlist/thank-you'
   | '/privacy'
   | '/terms'
   | '/risk-disclaimer'
@@ -12,6 +13,7 @@ export type AppRoute =
 const VALID_ROUTES = new Set<string>([
   '/',
   '/waitlist',
+  '/waitlist/thank-you',
   '/privacy',
   '/terms',
   '/risk-disclaimer',
@@ -29,6 +31,8 @@ export function getRouteSeo(route: AppRoute) {
   switch (route) {
     case '/waitlist':
       return routeMeta.earlyAccess;
+    case '/waitlist/thank-you':
+      return routeMeta.earlyAccessThankYou;
     case '/privacy':
       return routeMeta.privacy;
     case '/terms':
@@ -42,14 +46,22 @@ export function getRouteSeo(route: AppRoute) {
   }
 }
 
+export interface NavigateOptions {
+  anchor?: string;
+  replace?: boolean;
+  state?: Record<string, unknown>;
+}
+
 export interface RouterContextValue {
   route: AppRoute;
+  routeState: Record<string, unknown> | null;
   isTransitioning: boolean;
-  navigate: (to: string, options?: { anchor?: string }) => void;
+  navigate: (to: string, options?: NavigateOptions) => void;
 }
 
 export const RouterContext = createContext<RouterContextValue>({
   route: '/',
+  routeState: null,
   isTransitioning: false,
   navigate: () => {},
 });

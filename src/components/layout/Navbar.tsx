@@ -13,6 +13,7 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
   const { route, navigate } = useRouter();
+  const isWaitlistRoute = route === '/waitlist' || route === '/waitlist/thank-you';
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const lastY = useRef(0);
@@ -133,29 +134,33 @@ export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
 
           {/* Right action area */}
           <div className="flex shrink-0 items-center gap-2">
-            {/* Desktop Early Access Pill */}
-            <div className="hidden lg:block">
-              <Button
-                to={buildEarlyAccessHref()}
-                location="navbar_desktop"
-                size="sm"
-                showArrow={false}
-              >
-                {navCopy.ctaDesktop}
-              </Button>
-            </div>
+            {/* Desktop Early Access Pill (hidden on /waitlist routes) */}
+            {!isWaitlistRoute && (
+              <div className="hidden lg:block">
+                <Button
+                  to={buildEarlyAccessHref()}
+                  location="navbar_desktop"
+                  size="sm"
+                  showArrow={false}
+                >
+                  {navCopy.ctaDesktop}
+                </Button>
+              </div>
+            )}
 
-            {/* Mobile small Join pill + Hamburger */}
+            {/* Mobile small Early Access pill (hidden on /waitlist routes) + Hamburger */}
             <div className="flex items-center gap-1.5 lg:hidden">
-              <Button
-                to={buildEarlyAccessHref()}
-                location="navbar_mobile"
-                size="sm"
-                showArrow={false}
-                className="!px-3.5 text-[0.8125rem]"
-              >
-                {navCopy.ctaMobile}
-              </Button>
+              {!isWaitlistRoute && (
+                <Button
+                  to={buildEarlyAccessHref()}
+                  location="navbar_mobile"
+                  size="sm"
+                  showArrow={false}
+                  className="!px-3.5 text-[0.8125rem]"
+                >
+                  {navCopy.ctaMobile}
+                </Button>
+              )}
 
               <button
                 ref={hamburgerRef}

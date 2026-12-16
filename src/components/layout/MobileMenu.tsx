@@ -18,7 +18,8 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
   onClose,
   returnFocusRef,
 }) => {
-  const { navigate } = useRouter();
+  const { route, navigate } = useRouter();
+  const isWaitlistRoute = route === '/waitlist' || route === '/waitlist/thank-you';
   const prefersReduced = useReducedMotion();
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -147,17 +148,19 @@ export const MobileMenu: React.FC<MobileMenuProps> = ({
             </div>
           ))}
 
-          <div className="pt-6">
-            <Button
-              to={buildEarlyAccessHref()}
-              location="mobile_menu"
-              size="lg"
-              className="w-full"
-              onClick={() => onClose()}
-            >
-              {navCopy.ctaDesktop}
-            </Button>
-          </div>
+          {!isWaitlistRoute && (
+            <div className="pt-6">
+              <Button
+                to={buildEarlyAccessHref()}
+                location="mobile_menu"
+                size="lg"
+                className="w-full"
+                onClick={() => onClose()}
+              >
+                {navCopy.ctaDesktop}
+              </Button>
+            </div>
+          )}
         </nav>
 
         {/* Bottom socials + disclaimer */}

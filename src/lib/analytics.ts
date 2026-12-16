@@ -8,7 +8,15 @@ export type AnalyticsEvent =
   | { name: 'cta_click'; params: { location: string } }
   | { name: 'nav_click'; params: { target: string } }
   | { name: 'faq_open'; params: { question: string } }
-  | { name: 'scroll_depth'; params: { depth: 25 | 50 | 75 | 100 } };
+  | { name: 'scroll_depth'; params: { depth: 25 | 50 | 75 | 100 } }
+  | { name: 'early_access_view'; params: { state: 'preview' | 'live' } }
+  | { name: 'early_access_closed_view'; params: { state: 'closed' } }
+  | { name: 'step1_submit'; params: { state: 'preview' | 'live' } }
+  | { name: 'step1_success'; params: { state: 'preview' | 'live' } }
+  | { name: 'step1_error'; params: { reason: 'validation' | 'network' } }
+  | { name: 'step2_submit'; params: { state: 'preview' | 'live' } }
+  | { name: 'step2_skip'; params: { state: 'preview' | 'live' } }
+  | { name: 'thank_you_view'; params: { state: 'preview' | 'live' } };
 
 declare global {
   interface Window {

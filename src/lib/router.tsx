@@ -10,6 +10,7 @@ import { useReducedMotion } from '../hooks/useReducedMotion';
 import {
   type AppRoute,
   getRouteSeo,
+  type NavigateOptions,
   normalizeRoute,
   RouterContext,
 } from './routerContext';
@@ -31,6 +32,12 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
     }
     return '/';
   });
+  const [routeState, setRouteState] = useState<Record<string, unknown> | null>(() => {
+    if (typeof window !== 'undefined' && window.history.state && typeof window.history.state === 'object') {
+      return window.history.state as Record<string, unknown>;
+    }
+    return null;
+  });
   const [isTransitioning, setIsTransitioning] = useState(false);
   const timerRef = useRef<number | null>(null);
   const swapTimerRef = useRef<number | null>(null);
@@ -50,6 +57,20 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
 
     const descMeta = document.querySelector('meta[name="description"]');
     if (descMeta) descMeta.setAttribute('content', seo.description);
+
+    const robotsValue =
+      'robots' in seo && typeof seo.robots === 'string'
+        ? seo.robots
+        : route === '/404'
+          ? 'noindex, nofollow'
+          : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', robotsValue);
 
     const canonicalUrl =
       seo.path === '/'
@@ -73,6 +94,11 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
     const handlePopState = () => {
       const next = normalizeRoute(window.location.pathname);
       setRoute(next);
+      setRouteState(
+        window.history.state && typeof window.history.state === 'object'
+          ? (window.history.state as Record<string, unknown>)
+          : null
+      );
       if (window.location.hash) {
         window.setTimeout(() => {
           scrollToAnchor(window.location.hash, prefersReduced);
@@ -94,7 +120,7 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
   }, []);
 
   const navigate = useCallback(
-    (to: string, options?: { anchor?: string }) => {
+    (to: string, options?: NavigateOptions) => {
       if (typeof window === 'undefined') return;
 
       if (to.startsWith('#')) {
@@ -137,8 +163,14 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
       const half = prefersReduced ? 60 : DURATIONS.routeTransitionMs * 0.45;
       const total = prefersReduced ? 140 : DURATIONS.routeTransitionMs;
 
+      const nextHistoryState = options?.state ?? {};
       swapTimerRef.current = window.setTimeout(() => {
-        window.history.pushState({}, '', finalUrl);
+        if (options?.replace) {
+          window.history.replaceState(nextHistoryState, '', finalUrl);
+        } else {
+          window.history.pushState(nextHistoryState, '', finalUrl);
+        }
+        setRouteState(nextHistoryState);
         setRoute(targetRoute);
         if (targetAnchor) {
           window.setTimeout(() => scrollToAnchor(targetAnchor, prefersReduced), 80);
@@ -155,7 +187,7 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
   );
 
   return (
-    <RouterContext.Provider value={{ route, isTransitioning, navigate }}>
+    <RouterContext.Provider value={{ route, routeState, isTransitioning, navigate }}>
       {children}
     </RouterContext.Provider>
   );

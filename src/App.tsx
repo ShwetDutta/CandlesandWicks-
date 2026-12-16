@@ -13,6 +13,7 @@ import { StickyMobileCta } from './components/layout/StickyMobileCta';
 import { HomePage } from './pages/HomePage';
 
 const WaitlistPage = lazy(() => import('./pages/WaitlistPage'));
+const ThankYouPage = lazy(() => import('./pages/ThankYouPage'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
 
@@ -30,14 +31,19 @@ const RouteView: React.FC = () => {
       }
     >
       {route === '/waitlist' && <WaitlistPage />}
+      {route === '/waitlist/thank-you' && <ThankYouPage />}
       {route === '/privacy' && (
-        <LegalPage title="Privacy Policy" eyebrow="LEGAL" />
+        <LegalPage title="Privacy Policy" eyebrow="LEGAL" docKey="privacy" />
       )}
       {route === '/terms' && (
-        <LegalPage title="Terms of Use" eyebrow="LEGAL" />
+        <LegalPage title="Terms of Use" eyebrow="LEGAL" docKey="terms" />
       )}
       {route === '/risk-disclaimer' && (
-        <LegalPage title="Risk Disclaimer" eyebrow="LEGAL" />
+        <LegalPage
+          title="Risk Disclaimer"
+          eyebrow="LEGAL"
+          docKey="riskDisclaimer"
+        />
       )}
       {route === '/404' && <NotFoundPage />}
     </Suspense>

@@ -47,6 +47,12 @@ export const routeMeta = {
       'Request early access to be notified when the Candles & Wicks trading education and research community opens.',
     path: '/waitlist',
   },
+  earlyAccessThankYou: {
+    title: 'Thanks | Candles & Wicks',
+    description: 'Confirmation for requesting early access to Candles & Wicks.',
+    path: '/waitlist/thank-you',
+    robots: 'noindex, nofollow',
+  },
   privacy: {
     title: 'Privacy Policy | Candles & Wicks',
     description: 'Privacy policy for Candles & Wicks.',
@@ -380,14 +386,222 @@ export const footerCopy = {
 
 export const earlyAccessCopy = {
   eyebrow: 'EARLY ACCESS',
-  heading: 'Request early access',
-  body: 'Early access opens here shortly.',
+  heading: 'Request early access.',
+  desktopSubhead:
+    'A structured learning journey in how markets work, with direct discussion with the founders and other members. Opening soon. Tell us where to reach you.',
+  mobileSubhead: 'Opening soon. Tell us where to reach you.',
+  whatYouGetTitle: 'What you get',
+  whatYouGet: [
+    'A structured path from basics to intermediate market concepts',
+    'Macro explained: why markets move, in plain language',
+    'Behind the algo: how rule-based approaches are researched and tested',
+    'Direct discussion with the founders and members',
+  ],
+  whatThisIsnt:
+    "What this isn't: not a signals group, no trade calls, no promised returns.",
+  previewBanner: 'PREVIEW MODE. Nothing you enter is saved or sent.',
+  closed: {
+    eyebrow: 'OPENING SHORTLY',
+    heading: 'Early access opens shortly.',
+    body: "We're finishing the last pieces. In the meantime, here's where we share how we think.",
+  },
+  step1: {
+    eyebrow: 'STEP 01 · REACH YOU',
+    nameLabel: 'Name',
+    emailLabel: 'Email',
+    consentPrefix:
+      "I agree to receive emails from Candles & Wicks about the early-access community. I've read the ",
+    consentLinkLabel: 'Privacy Policy',
+    consentSuffix: '.',
+    submitLabel: 'Request early access',
+    submittingLabel: 'Sending request…',
+  },
+  step2: {
+    confirmationPill: "You're on the list.",
+    heading: 'Help us tailor what we share',
+    skipLabel: 'Skip for now',
+    countryLabel: 'Country (optional)',
+    countryPlaceholder: 'Select country',
+    experienceLabel: 'Trading experience',
+    experienceOptions: [
+      { value: 'none', label: 'None' },
+      { value: 'lt1', label: 'Under 1 year' },
+      { value: '1to3', label: '1-3 years' },
+      { value: '3plus', label: '3+ years' },
+    ],
+    marketsLabel: 'Markets you trade or want to learn',
+    marketsPlaceholder: 'e.g. forex, indices, commodities, not sure yet',
+    goalLabel: 'What do you want?',
+    goalOptions: [
+      { value: 'learn', label: 'Learn' },
+      { value: 'software', label: 'Use the software' },
+      { value: 'both', label: 'Both' },
+    ],
+    involvementLabel: 'How would you like to be involved?',
+    involvementOptions: [
+      { value: 'learn', label: 'Learn' },
+      { value: 'share', label: 'Learn and share what I know' },
+      { value: 'shape', label: 'Help shape it' },
+    ],
+    whatsappLabel: 'WhatsApp number (optional)',
+    whatsappConsentLabel:
+      "It's OK to contact me on WhatsApp about early access.",
+    submitLabel: 'Save and finish',
+    submittingLabel: 'Saving…',
+  },
   backLabel: 'Back to overview',
 } as const;
 
-export const legalCopy = {
-  placeholderText: 'Final text to be supplied.',
+export const thankYouCopy = {
+  eyebrow: "YOU'RE ON THE LIST",
+  heading: 'Thanks. Check your inbox.',
+  welcomeSentence: "We've sent a welcome email from Candles & Wicks.",
+  previewSentence: '(Preview: no email is sent.)',
+  followUpSentence:
+    "If you don't see it in a few minutes, check Promotions or spam, and add the sender to your contacts.",
+  whileYouWaitTitle: 'While you wait',
   backLabel: 'Back to overview',
+} as const;
+
+export interface LegalSectionBlock {
+  heading: string;
+  paragraphs: string[];
+  bullets?: string[];
+}
+
+export interface LegalDocumentCopy {
+  lastUpdated: string;
+  intro: string;
+  sections: LegalSectionBlock[];
+}
+
+export const legalCopy = {
+  draftBanner: 'DRAFT. Pending legal review.',
+  backLabel: 'Back to overview',
+  privacy: {
+    lastUpdated: 'Last updated: December 2026',
+    intro:
+      'This Privacy Policy explains how Candles & Wicks collects, uses, and protects the information you choose to share when requesting early access.',
+    sections: [
+      {
+        heading: 'Who we are',
+        paragraphs: [
+          'Candles & Wicks provides trading education, market research, and systematic thinking resources at candlesandwicks.si. You can contact us regarding privacy questions or requests at contact@candlesandwicks.si (or by replying to our welcome email).',
+        ],
+      },
+      {
+        heading: 'Information we collect',
+        paragraphs: [
+          'When you submit the early-access request form, we collect only the information you provide plus basic campaign attribution:',
+        ],
+        bullets: [
+          'Required details: your name and email address, together with the timestamp and version of the consent statement you accepted.',
+          'Optional tailoring details (Step 2): your country, trading experience range, markets you trade or want to learn, learning/software goals, and preferred involvement.',
+          'Optional WhatsApp number: stored only if you enter a number and separately check the box confirming it is OK to contact you on WhatsApp about early access.',
+          'Attribution parameters: referral or UTM parameters (?ref=, utm_source, utm_medium, utm_campaign) and landing path.',
+        ],
+      },
+      {
+        heading: 'How and why we use your information',
+        paragraphs: [
+          'We use your information strictly to send your welcome confirmation email, notify you when the Candles & Wicks early-access community opens, and tailor educational materials to what members want to learn.',
+          'We do not sell, rent, or trade your personal data. We do not store IP addresses with your contact record.',
+        ],
+      },
+      {
+        heading: 'Service provider (Brevo)',
+        paragraphs: [
+          'We store early-access contact records and send transactional and community emails through Brevo, acting solely as our email service processor on our behalf.',
+        ],
+      },
+      {
+        heading: 'How long we keep your data',
+        paragraphs: [
+          'We retain your contact details until you unsubscribe or ask us to delete your record.',
+        ],
+      },
+      {
+        heading: 'Your choices and rights',
+        paragraphs: [
+          'Every email includes an unsubscribe option so you can opt out at any time. You can also request access to, correction of, or deletion of your information by replying to our emails or writing to our reply-to / contact email address. WhatsApp messages are sent only when you separately opt in.',
+        ],
+      },
+    ],
+  } satisfies LegalDocumentCopy,
+  terms: {
+    lastUpdated: 'Last updated: December 2026',
+    intro:
+      'By accessing candlesandwicks.si or requesting early access to Candles & Wicks updates, you agree to these Terms of Use.',
+    sections: [
+      {
+        heading: 'Educational content only — no advice',
+        paragraphs: [
+          'All materials, discussions, research notes, examples, and conceptual diagrams provided by Candles & Wicks are for educational and research purposes only. Nothing on this site or in our communications constitutes financial, investment, tax, or legal advice, nor a recommendation to buy or sell any instrument.',
+        ],
+      },
+      {
+        heading: 'No guarantees or promised outcomes',
+        paragraphs: [
+          'Candles & Wicks makes no representations or guarantees regarding trading outcomes, profitability, or software performance. Examples and backtesting concepts are illustrative only and do not guarantee future results.',
+        ],
+      },
+      {
+        heading: 'Acceptable use',
+        paragraphs: [
+          'You agree to use the site only for lawful personal use, not to attempt automated scraping, abuse, or interference with our endpoints, and not to submit another person’s contact information without permission.',
+        ],
+      },
+      {
+        heading: 'Limitation of liability',
+        paragraphs: [
+          'To the maximum extent permitted by applicable law, Candles & Wicks and its team are not liable for any trading losses, financial decisions, or indirect or consequential damages arising from your use of this website or reliance on educational material.',
+        ],
+      },
+      {
+        heading: 'Changes to these terms',
+        paragraphs: [
+          'We may update these Terms of Use before and after the community opens. Updated terms take effect when published on this page with an updated revision date.',
+        ],
+      },
+    ],
+  } satisfies LegalDocumentCopy,
+  riskDisclaimer: {
+    lastUpdated: 'Last updated: December 2026',
+    intro:
+      'Please read this Risk Disclaimer carefully before engaging with any educational materials, research, or tools discussed by Candles & Wicks.',
+    sections: [
+      {
+        heading: 'Educational only — not financial advice',
+        paragraphs: [
+          'Candles & Wicks exists strictly for trading education, macro research, and systematic thinking. We are not a licensed investment advisor or broker, and nothing we share should be treated as personalized investment advice.',
+        ],
+      },
+      {
+        heading: 'Trading involves risk of loss',
+        paragraphs: [
+          'Trading currencies, commodities, indices, equities, or other leveraged financial instruments carries a high level of risk and may not be suitable for all participants. Losses can exceed expectations and capital can be lost.',
+        ],
+      },
+      {
+        heading: 'No signals or trade recommendations',
+        paragraphs: [
+          'We do not provide buy or sell signals, entry or exit levels, stop-loss or target calls, account management, or trade copying.',
+        ],
+      },
+      {
+        heading: 'Hypothetical and past performance',
+        paragraphs: [
+          'Any discussion of historical market behavior, backtesting, or systematic rules reflects research concepts only. Hypothetical or past performance is not indicative of future results.',
+        ],
+      },
+      {
+        heading: 'Do your own research',
+        paragraphs: [
+          'You remain solely responsible for every trading or financial decision you make, including position sizing, risk controls, and independent verification.',
+        ],
+      },
+    ],
+  } satisfies LegalDocumentCopy,
 } as const;
 
 export const notFoundCopy = {
