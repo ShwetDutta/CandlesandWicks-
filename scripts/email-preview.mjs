@@ -9,9 +9,9 @@ const preview = renderWelcomeEmail({
   firstName: 'Aarav',
   siteUrl: 'https://candlesandwicks.si',
   unsubscribeUrl:
-    'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=preview',
+    'https://candlesandwicks.si/waitlist/unsubscribe?token=preview',
   cancelWaitlistUrl:
-    'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=cancel-waitlist&token=preview',
+    'https://candlesandwicks.si/waitlist/cancel?token=preview',
 });
 
 const htmlPath = path.join(outDir, 'welcome-email-preview.html');

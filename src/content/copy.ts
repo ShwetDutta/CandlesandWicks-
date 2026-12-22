@@ -53,6 +53,18 @@ export const routeMeta = {
     path: '/waitlist/thank-you',
     robots: 'noindex, nofollow',
   },
+  unsubscribe: {
+    title: 'Marketing preferences | Candles & Wicks',
+    description: 'Manage optional marketing email preferences for Candles & Wicks.',
+    path: '/waitlist/unsubscribe',
+    robots: 'noindex, nofollow',
+  },
+  cancelWaitlist: {
+    title: 'Cancel waitlist registration | Candles & Wicks',
+    description: 'Confirm cancellation of your Candles & Wicks early-access waitlist registration.',
+    path: '/waitlist/cancel',
+    robots: 'noindex, nofollow',
+  },
   privacy: {
     title: 'Privacy Policy | Candles & Wicks',
     description: 'Privacy policy for Candles & Wicks.',
@@ -608,6 +620,36 @@ export const legalCopy = {
       },
     ],
   } satisfies LegalDocumentCopy,
+} as const;
+
+export const waitlistManageCopy = {
+  unsubscribe: {
+    eyebrow: 'MARKETING PREFERENCES',
+    heading: 'Turn off optional marketing updates?',
+    body: 'You will remain on the early-access waitlist. This only turns off optional marketing updates.',
+    confirmLabel: 'Unsubscribe from marketing updates',
+    submittingLabel: 'Updating preferences…',
+    successHeading: 'Marketing updates turned off.',
+    successBody:
+      'You will remain on the early-access waitlist. We have turned off optional marketing updates for your registration.',
+    invalidHeading: 'Invalid or expired unsubscribe link.',
+    invalidBody:
+      'This unsubscribe link is invalid or has expired. If you still want to opt out of marketing updates, reply to contact@candlesandwicks.si.',
+  },
+  cancel: {
+    eyebrow: 'WAITLIST REGISTRATION',
+    heading: 'Cancel your waitlist registration?',
+    body: 'Confirming below removes you from the early-access waitlist and turns off marketing updates. If you only wanted to stop marketing updates while staying on the waitlist, close this page and use the marketing unsubscribe link instead.',
+    confirmLabel: 'Confirm waitlist cancellation',
+    submittingLabel: 'Cancelling registration…',
+    successHeading: 'Waitlist registration cancelled.',
+    successBody:
+      'You have been removed from the Candles & Wicks early-access waitlist and will not receive further marketing or community-opening emails.',
+    invalidHeading: 'Invalid or expired cancellation link.',
+    invalidBody:
+      'This waitlist cancellation link is invalid or has expired. Write to contact@candlesandwicks.si if you need help updating your registration.',
+  },
+  backLabel: 'Back to overview',
 } as const;
 
 export const notFoundCopy = {

@@ -13,7 +13,11 @@ interface NavbarProps {
 
 export const Navbar: React.FC<NavbarProps> = ({ menuOpen, setMenuOpen }) => {
   const { route, navigate } = useRouter();
-  const isWaitlistRoute = route === '/waitlist' || route === '/waitlist/thank-you';
+  const isWaitlistRoute =
+    route === '/waitlist' ||
+    route === '/waitlist/thank-you' ||
+    route === '/waitlist/unsubscribe' ||
+    route === '/waitlist/cancel';
   const [scrolled, setScrolled] = useState(false);
   const [hidden, setHidden] = useState(false);
   const lastY = useRef(0);

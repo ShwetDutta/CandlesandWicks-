@@ -5,6 +5,8 @@ export type AppRoute =
   | '/'
   | '/waitlist'
   | '/waitlist/thank-you'
+  | '/waitlist/unsubscribe'
+  | '/waitlist/cancel'
   | '/privacy'
   | '/terms'
   | '/risk-disclaimer'
@@ -14,6 +16,8 @@ const VALID_ROUTES = new Set<string>([
   '/',
   '/waitlist',
   '/waitlist/thank-you',
+  '/waitlist/unsubscribe',
+  '/waitlist/cancel',
   '/privacy',
   '/terms',
   '/risk-disclaimer',
@@ -36,6 +40,10 @@ export function getRouteSeo(route: AppRoute) {
       return routeMeta.earlyAccess;
     case '/waitlist/thank-you':
       return routeMeta.earlyAccessThankYou;
+    case '/waitlist/unsubscribe':
+      return routeMeta.unsubscribe;
+    case '/waitlist/cancel':
+      return routeMeta.cancelWaitlist;
     case '/privacy':
       return routeMeta.privacy;
     case '/terms':

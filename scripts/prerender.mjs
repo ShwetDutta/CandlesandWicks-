@@ -33,6 +33,22 @@ const ROUTES = [
     noindex: true,
   },
   {
+    route: '/waitlist/unsubscribe',
+    outFile: path.join(DIST_DIR, 'waitlist', 'unsubscribe', 'index.html'),
+    title: 'Marketing preferences | Candles & Wicks',
+    description: 'Manage optional marketing email preferences for Candles & Wicks.',
+    canonical: 'https://candlesandwicks.si/waitlist/unsubscribe',
+    noindex: true,
+  },
+  {
+    route: '/waitlist/cancel',
+    outFile: path.join(DIST_DIR, 'waitlist', 'cancel', 'index.html'),
+    title: 'Cancel waitlist registration | Candles & Wicks',
+    description: 'Confirm cancellation of your Candles & Wicks early-access waitlist registration.',
+    canonical: 'https://candlesandwicks.si/waitlist/cancel',
+    noindex: true,
+  },
+  {
     route: '/privacy',
     outFile: path.join(DIST_DIR, 'privacy', 'index.html'),
     title: 'Privacy Policy | Candles & Wicks',

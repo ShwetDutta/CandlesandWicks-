@@ -455,10 +455,8 @@ describe('Supabase welcome email renderer', () => {
     const out = renderWelcomeEmail({
       firstName: '<img src=x onerror=alert(1)>',
       siteUrl: 'https://candlesandwicks.si',
-      unsubscribeUrl:
-        'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=abc',
-      cancelWaitlistUrl:
-        'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=cancel-waitlist&token=def',
+      unsubscribeUrl: 'https://candlesandwicks.si/waitlist/unsubscribe?token=abc',
+      cancelWaitlistUrl: 'https://candlesandwicks.si/waitlist/cancel?token=def',
     });
 
     expect(out.subject).toBe(WELCOME_EMAIL_SUBJECT);
@@ -498,8 +496,8 @@ describe('Supabase welcome email renderer', () => {
         'Reply to this email with a question about markets you wish someone explained properly. We read the replies.'
       );
       expect(version).toContain(ADMISSION_CLARIFICATION);
-      expect(version).toContain('action=unsubscribe');
-      expect(version).toContain('action=cancel-waitlist');
+      expect(version).toContain('https://candlesandwicks.si/waitlist/unsubscribe?token=');
+      expect(version).toContain('https://candlesandwicks.si/waitlist/cancel?token=');
     }
   });
 
@@ -634,29 +632,67 @@ describe('Waitlist Edge Function consent, unsubscribe, cancellation, and retry s
     );
 
     const sentHeaders = harness.sentEmails[0].headers as Record<string, string>;
-    const unsubUrl = sentHeaders['List-Unsubscribe'].slice(1, -1);
-    const cancelMatch = String(harness.sentEmails[0].text).match(
+    const rfcUnsubUrl = sentHeaders['List-Unsubscribe'].slice(1, -1);
+    const unsubToken = new URL(rfcUnsubUrl).searchParams.get('token') ?? '';
+    const cancelLinkMatch = String(harness.sentEmails[0].text).match(
       /Cancel your waitlist registration:\s*(\S+)/
     );
-    expect(cancelMatch?.[1]).toBeTruthy();
-    const cancelUrl = cancelMatch![1];
+    expect(cancelLinkMatch?.[1]).toBeTruthy();
+    const cancelToken = new URL(cancelLinkMatch![1]).searchParams.get('token') ?? '';
+    expect(unsubToken.length).toBeGreaterThan(10);
+    expect(cancelToken.length).toBeGreaterThan(10);
+
+    const supabaseUnsubUrl = `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=${encodeURIComponent(unsubToken)}`;
+    const supabaseCancelUrl = `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=cancel-waitlist&token=${encodeURIComponent(cancelToken)}`;
 
     const updatesBeforeGet = harness.getUpdateCount();
 
-    // 1. GET requests must NOT mutate state (scanner-safe)
-    const unsubGet = await harness.invoke(new Request(unsubUrl, { method: 'GET' }));
-    expect(unsubGet.status).toBe(200);
-    expect(await unsubGet.text()).toContain('method="POST"');
+    // 1. GET requests must NOT mutate state and must redirect cleanly to Vercel HTML confirmation pages
+    const unsubGet = await harness.invoke(new Request(supabaseUnsubUrl, { method: 'GET' }));
+    expect(unsubGet.status).toBe(302);
+    expect(unsubGet.headers.get('location')).toBe(
+      `https://candlesandwicks.si/waitlist/unsubscribe?token=${encodeURIComponent(unsubToken)}`
+    );
 
-    const cancelGet = await harness.invoke(new Request(cancelUrl, { method: 'GET' }));
-    expect(cancelGet.status).toBe(200);
-    expect(await cancelGet.text()).toContain('Confirm waitlist cancellation');
+    const cancelGet = await harness.invoke(new Request(supabaseCancelUrl, { method: 'GET' }));
+    expect(cancelGet.status).toBe(302);
+    expect(cancelGet.headers.get('location')).toBe(
+      `https://candlesandwicks.si/waitlist/cancel?token=${encodeURIComponent(cancelToken)}`
+    );
+
+    const invalidGet = await harness.invoke(
+      new Request(
+        'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=bad.token',
+        { method: 'GET' }
+      )
+    );
+    expect(invalidGet.status).toBe(302);
+    expect(invalidGet.headers.get('location')).toBe(
+      'https://candlesandwicks.si/waitlist/unsubscribe?status=invalid'
+    );
+
+    // Read-only check-token endpoint validates without mutating DB
+    const checkValid = await harness.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=check-token&purpose=unsubscribe_marketing&token=${encodeURIComponent(unsubToken)}`
+      )
+    );
+    expect(checkValid.status).toBe(200);
+    expect(await checkValid.json()).toEqual({ valid: true });
+
+    const checkWrongPurpose = await harness.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=check-token&purpose=cancel_waitlist&token=${encodeURIComponent(unsubToken)}`
+      )
+    );
+    expect(checkWrongPurpose.status).toBe(400);
+    expect(await checkWrongPurpose.json()).toEqual({ valid: false });
 
     expect(harness.getUpdateCount()).toBe(updatesBeforeGet);
     expect(harness.rows[0].marketing_consent).toBe(true);
     expect(harness.rows[0].registration_status).toBe('registered');
 
-    // 2. Invalid, tampered, cross-purpose, and expired tokens must be rejected
+    // 2. Invalid, tampered, cross-purpose, and expired tokens must be rejected cleanly
     const badRes = await harness.invoke(
       new Request(
         'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=tampered.token',
@@ -665,7 +701,20 @@ describe('Waitlist Edge Function consent, unsubscribe, cancellation, and retry s
     );
     expect(badRes.status).toBe(400);
 
-    const wrongPurposeUrl = unsubUrl.replace('action=unsubscribe', 'action=cancel-waitlist');
+    const badHtmlRes = await harness.invoke(
+      new Request(
+        'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=tampered.token',
+        { method: 'POST', headers: { Accept: 'text/html' } }
+      )
+    );
+    expect(badHtmlRes.status).toBe(400);
+    expect(badHtmlRes.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const badHtmlBody = await badHtmlRes.text();
+    expect(badHtmlBody).toContain('<!doctype html>');
+    expect(badHtmlBody).toContain('#0A0D11');
+    expect(badHtmlBody).not.toContain('tampered.token');
+
+    const wrongPurposeUrl = supabaseUnsubUrl.replace('action=unsubscribe', 'action=cancel-waitlist');
     const wrongPurposeRes = await harness.invoke(new Request(wrongPurposeUrl, { method: 'POST' }));
     expect(wrongPurposeRes.status).toBe(400);
 
@@ -708,12 +757,11 @@ describe('Waitlist Edge Function consent, unsubscribe, cancellation, and retry s
 
     // Confirm valid non-expired token lifetime boundary works until expiry
     harness.advanceTime(TOKEN_TTL_MS + 1000);
-    // (unsub token uses UNSUB_TOKEN_TTL_MS = 180d, so it is still valid right now)
     expect(UNSUB_TOKEN_TTL_MS).toBeGreaterThan(TOKEN_TTL_MS);
 
     // 3. POST RFC 8058 unsubscribe turns off marketing_consent ONLY, keeping registration_status intact
     const unsubPost = await harness.invoke(
-      new Request(unsubUrl, {
+      new Request(supabaseUnsubUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: 'List-Unsubscribe=One-Click',
@@ -724,12 +772,38 @@ describe('Waitlist Edge Function consent, unsubscribe, cancellation, and retry s
     expect(harness.rows[0].marketing_consent).toBe(false);
     expect(harness.rows[0].registration_status).toBe('registered');
 
+    // POST unsubscribe with Accept: text/html returns proper styled HTML document without leaking token
+    const unsubHtmlPost = await harness.invoke(
+      new Request(supabaseUnsubUrl, {
+        method: 'POST',
+        headers: { Accept: 'text/html' },
+      })
+    );
+    expect(unsubHtmlPost.status).toBe(200);
+    expect(unsubHtmlPost.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const unsubHtml = await unsubHtmlPost.text();
+    expect(unsubHtml).toContain('You will remain on the early-access waitlist. This only turns off optional marketing updates.');
+    expect(unsubHtml).toContain('#2CF5A8');
+    expect(unsubHtml).not.toContain(unsubToken);
+
     // 4. POST cancel-waitlist sets registration_status = 'unsubscribed' and marketing_consent = false
-    const cancelPost = await harness.invoke(new Request(cancelUrl, { method: 'POST' }));
+    const cancelPost = await harness.invoke(new Request(supabaseCancelUrl, { method: 'POST' }));
     expect(cancelPost.status).toBe(200);
     expect(await cancelPost.json()).toEqual({ ok: true });
     expect(harness.rows[0].marketing_consent).toBe(false);
     expect(harness.rows[0].registration_status).toBe('unsubscribed');
+
+    const cancelHtmlPost = await harness.invoke(
+      new Request(supabaseCancelUrl, {
+        method: 'POST',
+        headers: { Accept: 'text/html' },
+      })
+    );
+    expect(cancelHtmlPost.status).toBe(200);
+    expect(cancelHtmlPost.headers.get('content-type')).toBe('text/html; charset=utf-8');
+    const cancelHtml = await cancelHtmlPost.text();
+    expect(cancelHtml).toContain('Waitlist registration cancelled.');
+    expect(cancelHtml).not.toContain(cancelToken);
   });
 });
 
@@ -744,6 +818,8 @@ describe('Waitlist & SPA routing normalization and SSR prerendering', () => {
     expect(normalizeRoute('/Waitlist')).toBe('/waitlist');
     expect(normalizeRoute('/waitlist/thank-you')).toBe('/waitlist/thank-you');
     expect(normalizeRoute('/waitlist/thank-you?ref=x')).toBe('/waitlist/thank-you');
+    expect(normalizeRoute('/waitlist/unsubscribe?token=abc')).toBe('/waitlist/unsubscribe');
+    expect(normalizeRoute('/waitlist/cancel?token=def')).toBe('/waitlist/cancel');
     expect(normalizeRoute('/privacy')).toBe('/privacy');
     expect(normalizeRoute('/terms')).toBe('/terms');
     expect(normalizeRoute('/risk-disclaimer')).toBe('/risk-disclaimer');
@@ -755,12 +831,24 @@ describe('Waitlist & SPA routing normalization and SSR prerendering', () => {
     expect(buildHrefWithQuery('/waitlist?ref=ig#frame')).toBe('/waitlist?ref=ig#frame');
   });
 
-  it('prerenders /waitlist in closed state without SSR Suspense errors or custom 404 markup', () => {
+  it('prerenders /waitlist, /waitlist/unsubscribe, and /waitlist/cancel cleanly without custom 404 markup', () => {
     const html = renderRoute('/waitlist');
     expect(html).not.toContain('Switched to client rendering');
     expect(html).not.toContain('Page not found');
     expect(html).toContain('Early access opens shortly.');
     expect(html).not.toContain('<input');
+
+    const unsubHtml = renderRoute('/waitlist/unsubscribe');
+    expect(unsubHtml).not.toContain('Switched to client rendering');
+    expect(unsubHtml).toContain(
+      'You will remain on the early-access waitlist. This only turns off optional marketing updates.'
+    );
+
+    const cancelHtml = renderRoute('/waitlist/cancel');
+    expect(cancelHtml).not.toContain('Switched to client rendering');
+    expect(cancelHtml).toContain(
+      'Confirming below removes you from the early-access waitlist and turns off marketing updates.'
+    );
   });
 
   it('uses unpromised community-discussion wording and consistent community admission copy', () => {

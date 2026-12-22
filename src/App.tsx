@@ -13,6 +13,7 @@ import { StickyMobileCta } from './components/layout/StickyMobileCta';
 import { HomePage } from './pages/HomePage';
 import { WaitlistPage } from './pages/WaitlistPage';
 import { ThankYouPage } from './pages/ThankYouPage';
+import { WaitlistActionPage } from './pages/WaitlistActionPage';
 import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -26,6 +27,10 @@ const RouteView: React.FC = () => {
       return <WaitlistPage />;
     case '/waitlist/thank-you':
       return <ThankYouPage />;
+    case '/waitlist/unsubscribe':
+      return <WaitlistActionPage action="unsubscribe" />;
+    case '/waitlist/cancel':
+      return <WaitlistActionPage action="cancel" />;
     case '/privacy':
       return <LegalPage title="Privacy Policy" eyebrow="LEGAL" docKey="privacy" />;
     case '/terms':

@@ -11,6 +11,7 @@ export const ALLOWED_EXPERIENCES = new Set(['', 'none', 'lt1', '1to3', '3plus'])
 export const ALLOWED_GOALS = new Set(['', 'learn', 'software', 'both']);
 export const ALLOWED_INVOLVEMENTS = new Set(['', 'learn', 'share', 'shape']);
 export const GENERIC_ERROR = 'Something went wrong on our side. Please try again in a moment.';
+export const SITE_ORIGIN = 'https://candlesandwicks.si';
 
 export interface QueryResult<T = unknown> {
   data?: T | null;
@@ -53,7 +54,7 @@ export function buildCorsHeaders(
   getEnv: (name: string) => string | undefined
 ): Record<string, string> {
   const origin = req.headers.get('origin')?.trim() ?? '';
-  let allowOrigin = 'https://candlesandwicks.si';
+  let allowOrigin = SITE_ORIGIN;
 
   if (origin) {
     try {
@@ -105,11 +106,113 @@ function json(
   });
 }
 
+function renderBrandedHtmlDocument(options: {
+  title: string;
+  eyebrow: string;
+  heading: string;
+  bodyHtml: string;
+}): string {
+  const { title, eyebrow, heading, bodyHtml } = options;
+  return `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0A0D11" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>${title} | Candles &amp; Wicks</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background-color: #0A0D11;
+      color: #E6EAEE;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+    .frame {
+      width: 100%;
+      max-width: 560px;
+      background: #12161A;
+      border: 1px solid rgba(201, 209, 217, 0.16);
+      border-radius: 6px;
+      padding: 36px 28px;
+    }
+    .eyebrow {
+      margin: 0 0 10px 0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #2CF5A8;
+    }
+    h1 {
+      margin: 0 0 16px 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: 400;
+      font-size: 32px;
+      line-height: 1.15;
+      color: #E6EAEE;
+    }
+    p {
+      margin: 0 0 14px 0;
+      font-size: 16px;
+      line-height: 1.65;
+      color: #C9CED6;
+    }
+    .muted {
+      font-size: 14px;
+      color: #98A2AD;
+    }
+    .btn {
+      display: inline-block;
+      margin-top: 12px;
+      background: #2CF5A8;
+      color: #04130D;
+      border: none;
+      border-radius: 999px;
+      padding: 14px 26px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .link {
+      color: #2CF5A8;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <main class="frame">
+    <p class="eyebrow">${eyebrow}</p>
+    <h1>${heading}</h1>
+    ${bodyHtml}
+  </main>
+</body>
+</html>`;
+}
+
 function htmlPage(body: string, status = 200): Response {
   return new Response(body, {
     status,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'no-store',
+    },
+  });
+}
+
+function redirectToSitePage(locationUrl: string): Response {
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: locationUrl,
       'Cache-Control': 'no-store',
     },
   });
@@ -267,9 +370,22 @@ export async function handleWaitlistRequest(
   const supabaseAdmin = createDbClient(supabaseUrl, serviceKey);
   const nowMs = nowFn();
 
+  // Read-only token verification endpoint for /waitlist/unsubscribe and /waitlist/cancel UI pages
+  if (req.method === 'GET' && actionParam === 'check-token') {
+    const token = url.searchParams.get('token') ?? '';
+    const purpose = url.searchParams.get('purpose') ?? '';
+    if (purpose !== 'unsubscribe_marketing' && purpose !== 'cancel_waitlist') {
+      return json(req, getEnv, { valid: false }, 400);
+    }
+    const claims = await verifyToken(token, tokenSecret);
+    const valid = isTokenValidForPurpose(claims, purpose, nowMs);
+    return json(req, getEnv, { valid }, valid ? 200 : 400);
+  }
+
   // Signed marketing unsubscribe handler (sets marketing_consent=false ONLY; preserves waitlist spot)
-  // GET renders a safe confirmation form so automated link scanners never mutate state.
-  // POST executes both browser confirmation submits and RFC 8058 one-click unsubscribe calls.
+  // NOTE: Supabase's *.supabase.co gateway rewrites GET text/html to text/plain + CSP sandbox, so GET
+  // redirects (302) to the Vercel-hosted confirmation page at candlesandwicks.si (which serves text/html
+  // cleanly) without modifying any database records. POST executes the opt-out (RFC 8058 or UI submit).
   if (actionParam === 'unsubscribe' || pathEnd === 'unsubscribe') {
     if (req.method !== 'GET' && req.method !== 'POST') {
       return json(req, getEnv, { ok: false, error: 'Method not allowed.' }, 405);
@@ -277,20 +393,28 @@ export async function handleWaitlistRequest(
 
     const token = url.searchParams.get('token') ?? '';
     const claims = await verifyToken(token, tokenSecret);
-    if (!isTokenValidForPurpose(claims, 'unsubscribe_marketing', nowMs)) {
-      if (req.method === 'POST' && !prefersHtml(req)) {
+    const isValid = isTokenValidForPurpose(claims, 'unsubscribe_marketing', nowMs);
+
+    if (req.method === 'GET') {
+      const targetUrl = isValid
+        ? `${SITE_ORIGIN}/waitlist/unsubscribe?token=${encodeURIComponent(token)}`
+        : `${SITE_ORIGIN}/waitlist/unsubscribe?status=invalid`;
+      return redirectToSitePage(targetUrl);
+    }
+
+    if (!isValid) {
+      if (!prefersHtml(req)) {
         return json(req, getEnv, { ok: false, error: 'Invalid or expired unsubscribe token.' }, 400);
       }
       return htmlPage(
-        '<!doctype html><html><body style="background:#0A0D11;color:#E6EAEE;font-family:system-ui,sans-serif;padding:40px;"><p>Invalid or expired unsubscribe link.</p></body></html>',
+        renderBrandedHtmlDocument({
+          title: 'Invalid unsubscribe link',
+          eyebrow: 'MARKETING PREFERENCES',
+          heading: 'Invalid or expired unsubscribe link.',
+          bodyHtml:
+            '<p>This marketing unsubscribe link is invalid or has expired. If you still want to stop marketing emails, reply to <a class="link" href="mailto:contact@candlesandwicks.si">contact@candlesandwicks.si</a>.</p>',
+        }),
         400
-      );
-    }
-
-    if (req.method === 'GET') {
-      return htmlPage(
-        '<!doctype html><html lang="en"><body style="background:#0A0D11;color:#E6EAEE;font-family:system-ui,sans-serif;padding:48px 24px;max-width:560px;margin:0 auto;"><h1 style="font-family:Georgia,serif;font-weight:400;">Turn off optional marketing updates?</h1><p style="color:#C9CED6;line-height:1.6;">Confirming below opts you out of optional marketing emails from Candles &amp; Wicks. You will remain on the early-access list to be notified when early access opens.</p><form method="POST" style="margin-top:24px;"><button type="submit" style="background:#2CF5A8;color:#04130D;border:none;border-radius:999px;padding:14px 26px;font-size:15px;font-weight:600;cursor:pointer;">Unsubscribe from marketing updates</button></form></body></html>',
-        200
       );
     }
 
@@ -314,13 +438,20 @@ export async function handleWaitlistRequest(
     }
 
     return htmlPage(
-      '<!doctype html><html lang="en"><body style="background:#0A0D11;color:#E6EAEE;font-family:system-ui,sans-serif;padding:48px 24px;max-width:560px;margin:0 auto;"><h1 style="font-family:Georgia,serif;font-weight:400;">Marketing updates turned off</h1><p style="color:#C9CED6;line-height:1.6;">You will not receive optional marketing emails from Candles &amp; Wicks. You remain on the early-access notification list.</p><p style="color:#98A2AD;font-size:14px;line-height:1.6;">If you want to leave the waitlist completely instead, use the separate cancellation link in your welcome email or reply to contact@candlesandwicks.si.</p></body></html>',
+      renderBrandedHtmlDocument({
+        title: 'Marketing updates turned off',
+        eyebrow: 'MARKETING PREFERENCES',
+        heading: 'Marketing updates turned off.',
+        bodyHtml:
+          '<p>You will remain on the early-access waitlist. This only turns off optional marketing updates.</p><p class="muted">If you want to leave the waitlist completely instead, use the separate cancellation link in your welcome email or write to <a class="link" href="mailto:contact@candlesandwicks.si">contact@candlesandwicks.si</a>.</p>',
+      }),
       200
     );
   }
 
   // Separate explicit waitlist cancellation handler
-  // GET renders a safe confirmation form so automated link scanners never cancel on prefetch.
+  // GET redirects (302) to the Vercel-hosted confirmation page (never cancels on GET prefetch);
+  // POST performs the actual cancellation (marketing_consent=false and registration_status='unsubscribed').
   if (actionParam === 'cancel-waitlist' || pathEnd === 'cancel-waitlist') {
     if (req.method !== 'GET' && req.method !== 'POST') {
       return json(req, getEnv, { ok: false, error: 'Method not allowed.' }, 405);
@@ -328,20 +459,28 @@ export async function handleWaitlistRequest(
 
     const token = url.searchParams.get('token') ?? '';
     const claims = await verifyToken(token, tokenSecret);
-    if (!isTokenValidForPurpose(claims, 'cancel_waitlist', nowMs)) {
-      if (req.method === 'POST' && !prefersHtml(req)) {
+    const isValid = isTokenValidForPurpose(claims, 'cancel_waitlist', nowMs);
+
+    if (req.method === 'GET') {
+      const targetUrl = isValid
+        ? `${SITE_ORIGIN}/waitlist/cancel?token=${encodeURIComponent(token)}`
+        : `${SITE_ORIGIN}/waitlist/cancel?status=invalid`;
+      return redirectToSitePage(targetUrl);
+    }
+
+    if (!isValid) {
+      if (!prefersHtml(req)) {
         return json(req, getEnv, { ok: false, error: 'Invalid or expired cancellation token.' }, 400);
       }
       return htmlPage(
-        '<!doctype html><html><body style="background:#0A0D11;color:#E6EAEE;font-family:system-ui,sans-serif;padding:40px;"><p>Invalid or expired cancellation link.</p></body></html>',
+        renderBrandedHtmlDocument({
+          title: 'Invalid cancellation link',
+          eyebrow: 'WAITLIST REGISTRATION',
+          heading: 'Invalid or expired cancellation link.',
+          bodyHtml:
+            '<p>This waitlist cancellation link is invalid or has expired. Write to <a class="link" href="mailto:contact@candlesandwicks.si">contact@candlesandwicks.si</a> if you need help updating your registration.</p>',
+        }),
         400
-      );
-    }
-
-    if (req.method === 'GET') {
-      return htmlPage(
-        '<!doctype html><html lang="en"><body style="background:#0A0D11;color:#E6EAEE;font-family:system-ui,sans-serif;padding:48px 24px;max-width:560px;margin:0 auto;"><h1 style="font-family:Georgia,serif;font-weight:400;">Cancel early-access registration?</h1><p style="color:#C9CED6;line-height:1.6;">Confirming below removes you from the early-access waitlist and turns off marketing emails. If you only wanted to turn off marketing updates while staying on the waitlist, close this page and use the marketing unsubscribe link instead.</p><form method="POST" style="margin-top:24px;"><button type="submit" style="background:#2CF5A8;color:#04130D;border:none;border-radius:999px;padding:14px 26px;font-size:15px;font-weight:600;cursor:pointer;">Confirm waitlist cancellation</button></form></body></html>',
-        200
       );
     }
 
@@ -364,7 +503,13 @@ export async function handleWaitlistRequest(
     }
 
     return htmlPage(
-      '<!doctype html><html lang="en"><body style="background:#0A0D11;color:#E6EAEE;font-family:system-ui,sans-serif;padding:48px 24px;max-width:560px;margin:0 auto;"><h1 style="font-family:Georgia,serif;font-weight:400;">Waitlist registration cancelled</h1><p style="color:#98A2AD;line-height:1.6;">You have been removed from the Candles &amp; Wicks early-access waitlist and will not receive further emails.</p></body></html>',
+      renderBrandedHtmlDocument({
+        title: 'Waitlist registration cancelled',
+        eyebrow: 'WAITLIST REGISTRATION',
+        heading: 'Waitlist registration cancelled.',
+        bodyHtml:
+          '<p>You have been removed from the Candles &amp; Wicks early-access waitlist and will not receive further marketing or community-opening emails.</p>',
+      }),
       200
     );
   }
@@ -693,11 +838,14 @@ export async function handleWaitlistRequest(
           tokenSecret
         );
         const publicSupabaseOrigin = supabaseUrl.replace(/\/+$/, '');
-        const unsubscribeUrl = `${publicSupabaseOrigin}/functions/v1/waitlist?action=unsubscribe&token=${encodeURIComponent(marketingUnsubToken)}`;
-        const cancelWaitlistUrl = `${publicSupabaseOrigin}/functions/v1/waitlist?action=cancel-waitlist&token=${encodeURIComponent(cancelWaitlistToken)}`;
+        // Browser links go directly to candlesandwicks.si (serves Content-Type: text/html cleanly);
+        // RFC 8058 List-Unsubscribe points to Supabase POST endpoint for mail client one-click opt-out.
+        const rfcOneClickUnsubUrl = `${publicSupabaseOrigin}/functions/v1/waitlist?action=unsubscribe&token=${encodeURIComponent(marketingUnsubToken)}`;
+        const unsubscribeUrl = `${SITE_ORIGIN}/waitlist/unsubscribe?token=${encodeURIComponent(marketingUnsubToken)}`;
+        const cancelWaitlistUrl = `${SITE_ORIGIN}/waitlist/cancel?token=${encodeURIComponent(cancelWaitlistToken)}`;
         const rendered = renderWelcomeEmail({
           firstName: name,
-          siteUrl: 'https://candlesandwicks.si',
+          siteUrl: SITE_ORIGIN,
           unsubscribeUrl,
           cancelWaitlistUrl,
         });
@@ -716,7 +864,7 @@ export async function handleWaitlistRequest(
             html: rendered.html,
             text: rendered.text,
             headers: {
-              'List-Unsubscribe': `<${unsubscribeUrl}>`,
+              'List-Unsubscribe': `<${rfcOneClickUnsubUrl}>`,
               'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
             },
           }),
