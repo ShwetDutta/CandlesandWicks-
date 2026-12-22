@@ -5,10 +5,11 @@ export const WELCOME_SOCIALS = {
   xUrl: 'https://x.com/_candlesandwick',
   instagramHandle: '@_candlesandwicks_',
   instagramUrl: 'https://www.instagram.com/_candlesandwicks_',
+  linkedinUrl: 'https://www.linkedin.com/company/candles-and-wicks/',
 } as const;
 
 export const ADMISSION_CLARIFICATION =
-  "Joining the waitlist means you'll be notified when early access opens. Access to the community may be subject to a separate admission process.";
+  "Joining the waitlist means you're registering to become part of the Candles & Wicks community. Registration does not provide immediate access while the community is closed; we'll notify you by email when the community opens and share the next steps.";
 
 export function escapeHtml(str: string): string {
   return str
@@ -63,6 +64,7 @@ export function renderWelcomeEmail({
     'Until then, this is where we share how we think:',
     `X: ${WELCOME_SOCIALS.xUrl}`,
     `Instagram: ${WELCOME_SOCIALS.instagramUrl}`,
+    `LinkedIn: ${WELCOME_SOCIALS.linkedinUrl}`,
     '',
     "What this isn't.",
     "A signals group. We don't give trade calls, entry or exit levels, or promised returns.",
@@ -166,6 +168,7 @@ export function renderWelcomeEmail({
                   <td style="padding:14px 18px;font-size:14px;line-height:1.8;color:#C9CED6;">
                     <div>X: <a href="${escapeHtml(WELCOME_SOCIALS.xUrl)}" style="color:#2CF5A8;text-decoration:underline;">${escapeHtml(WELCOME_SOCIALS.xUrl)}</a></div>
                     <div>Instagram: <a href="${escapeHtml(WELCOME_SOCIALS.instagramUrl)}" style="color:#2CF5A8;text-decoration:underline;">${escapeHtml(WELCOME_SOCIALS.instagramUrl)}</a></div>
+                    <div>LinkedIn: <a href="${escapeHtml(WELCOME_SOCIALS.linkedinUrl)}" style="color:#2CF5A8;text-decoration:underline;">${escapeHtml(WELCOME_SOCIALS.linkedinUrl)}</a></div>
                   </td>
                 </tr>
               </table>

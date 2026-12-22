@@ -12,6 +12,9 @@ import { renderRoute } from '../src/entry-server.js';
 import {
   communityCopy,
   earlyAccessCopy,
+  faqCopy,
+  footerCopy,
+  foundersCopy,
   legalCopy,
 } from '../src/content/copy.js';
 import {
@@ -466,12 +469,12 @@ describe('Supabase welcome email renderer', () => {
     const decodedHtml = out.html.replace(/&#39;/g, "'").replace(/&amp;/g, '&');
     expect(decodedHtml).toContain(WELCOME_EMAIL_PREHEADER);
 
-    // No unresolved placeholders or LinkedIn URL; HTML and plain text copy match
+    // No unresolved placeholders; HTML and plain text copy match
     for (const version of [decodedHtml, out.text]) {
       expect(version).not.toContain('{{');
       expect(version).not.toContain('}}');
-      expect(version).not.toContain('linkedin.com');
       expect(version).not.toContain('founders');
+      expect(version).not.toContain('separate admission');
       expect(version).toContain("You're on the list.");
       expect(version).toContain(
         'Thank you for requesting early access to the Candles & Wicks community. Your request is in.'
@@ -487,6 +490,7 @@ describe('Supabase welcome email renderer', () => {
       );
       expect(version).toContain(WELCOME_SOCIALS.xUrl);
       expect(version).toContain(WELCOME_SOCIALS.instagramUrl);
+      expect(version).toContain(WELCOME_SOCIALS.linkedinUrl);
       expect(version).toContain(
         "A signals group. We don't give trade calls, entry or exit levels, or promised returns."
       );
@@ -759,18 +763,42 @@ describe('Waitlist & SPA routing normalization and SSR prerendering', () => {
     expect(html).not.toContain('<input');
   });
 
-  it('uses unpromised community-discussion wording and accurate waitlist/legal disclosures', () => {
+  it('uses unpromised community-discussion wording and consistent community admission copy', () => {
     expect(communityCopy.subhead).toContain(
-      'With community discussion and opportunities to learn alongside other members.'.replace('With ', 'with ')
+      'with community discussion and opportunities to learn alongside other members'
     );
     expect(communityCopy.subhead).not.toMatch(/direct discussion with the founder/i);
     expect(earlyAccessCopy.desktopSubhead).toContain(
-      'with community discussion and opportunities to learn alongside other members'
+      "Joining the waitlist means you're registering to become part of the Candles & Wicks community"
     );
+    expect(earlyAccessCopy.desktopSubhead).toContain('does not grant immediate access while the community is closed');
+    expect(earlyAccessCopy.mobileSubhead).toContain('No immediate access while closed');
     expect(earlyAccessCopy.whatYouGet.join(' ')).not.toMatch(/founder/i);
+
+    const earlyAccessFaq = faqCopy.items.find((item) => item.id === 'early-access');
+    expect(earlyAccessFaq?.answer).toContain(
+      "Joining the waitlist means you're registering to become part of the Candles & Wicks community."
+    );
+    expect(earlyAccessFaq?.answer).toContain('does not provide immediate access while the community is closed');
+
     expect(JSON.stringify(legalCopy.privacy)).toContain('Supabase');
     expect(JSON.stringify(legalCopy.privacy)).toContain('Resend');
     expect(JSON.stringify(legalCopy.privacy)).toContain('cancelling your waitlist registration');
-    expect(JSON.stringify(legalCopy.terms)).toContain('does not guarantee admission');
+
+    const termsText = JSON.stringify(legalCopy.terms);
+    expect(termsText).toContain(
+      "Joining the waitlist means you're registering to become part of the Candles & Wicks community."
+    );
+    expect(termsText).toContain('does not provide immediate access while the community is closed');
+    expect(termsText).not.toContain('does not guarantee admission');
+    expect(termsText).not.toContain('separate admission process');
+    expect(termsText).not.toContain('eligibility requirements');
+
+    const linkedin = footerCopy.socials.find((s) => s.label === 'LinkedIn');
+    expect(linkedin?.url).toBe('https://www.linkedin.com/company/candles-and-wicks/');
+    expect('isPlaceholder' in (linkedin ?? {})).toBe(false);
+    expect(foundersCopy.sharedExperienceLine).toBe(
+      '7+ years in forex. 5 years studying fundamentals and macro.'
+    );
   });
 });

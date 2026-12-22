@@ -263,7 +263,7 @@ export const communityCopy = {
 export const foundersCopy = {
   eyebrow: 'THE FOUNDER',
   heading: 'A word from the founder.',
-  // NOTE: Founders must confirm the line below ("7+ years in forex. 5 years studying fundamentals and macro.") before launch.
+  // Confirmed by founders
   sharedExperienceLine: '7+ years in forex. 5 years studying fundamentals and macro.',
   video: {
     src: '/video.mp4',
@@ -323,12 +323,11 @@ export const faqCopy = {
       question: 'When does the community open?',
       answer: "Request early access and we'll let you know when the doors open.",
     },
-    // CONFIRM WITH FOUNDERS: early-access signups are admitted before general opening.
     {
       id: 'early-access',
       question: 'What does early access mean?',
       answer:
-        "It means you're on the list before the community opens. We'll email you when it's time to join, and we'll ask a few quick questions so we can tailor what we share.",
+        "Joining the waitlist means you're registering to become part of the Candles & Wicks community. Registration does not provide immediate access while the community is closed; we'll notify you by email when the community opens and share the next steps.",
     },
     {
       id: 'cost',
@@ -372,9 +371,7 @@ export const footerCopy = {
     {
       label: 'LinkedIn',
       handle: 'Candles & Wicks',
-      // Placeholder URL supplied in prior repo config; confirm before launch
       url: 'https://www.linkedin.com/company/candles-and-wicks/',
-      isPlaceholder: true,
     },
   ],
   legalLinks: [
@@ -388,8 +385,9 @@ export const earlyAccessCopy = {
   eyebrow: 'EARLY ACCESS',
   heading: 'Request early access.',
   desktopSubhead:
-    'A structured learning journey in how markets work, with community discussion and opportunities to learn alongside other members. Opening soon. Tell us where to reach you.',
-  mobileSubhead: 'Opening soon. Tell us where to reach you.',
+    "A structured learning journey in how markets work, with community discussion and opportunities to learn alongside other members. Joining the waitlist means you're registering to become part of the Candles & Wicks community; registration does not grant immediate access while the community is closed, and we'll email you with next steps when it opens.",
+  mobileSubhead:
+    "Registering for the community — we'll email next steps when it opens. No immediate access while closed.",
   whatYouGetTitle: 'What you get',
   whatYouGet: [
     'A structured path from basics to intermediate market concepts',
@@ -505,7 +503,7 @@ export const legalCopy = {
       {
         heading: 'How and why we use your information',
         paragraphs: [
-          'We use your information strictly to send your one-time transactional waitlist confirmation email, notify you when early access opens (even if you leave optional marketing updates unchecked), send optional marketing updates only if you explicitly opted in, and tailor educational materials to what members want to learn.',
+          'We use your information strictly to send your one-time transactional waitlist confirmation email, notify you by email with next steps when the Candles & Wicks community opens (even if you leave optional marketing updates unchecked), send optional marketing updates only if you explicitly opted in, and tailor educational materials to what members want to learn.',
           'We do not sell, rent, or trade your personal data. We do not store raw IP addresses with your contact record (temporary salted one-way hashed rate-limit counters are used solely for endpoint abuse protection and expire within 24 hours).',
         ],
       },
@@ -544,7 +542,7 @@ export const legalCopy = {
       {
         heading: 'Waitlist registration and community admission',
         paragraphs: [
-          'Joining the waitlist means you will be notified when early access opens and does not guarantee admission to the community. Access to the community may be subject to a separate admission process, eligibility requirements, capacity limits, or paid membership terms communicated at opening.',
+          "Joining the waitlist means you're registering to become part of the Candles & Wicks community. Registration does not provide immediate access while the community is closed; we'll notify you by email when the community opens and share the next steps.",
         ],
       },
       {
