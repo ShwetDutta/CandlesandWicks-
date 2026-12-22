@@ -6,6 +6,9 @@ import {
   validateStep2,
 } from '../src/lib/earlyAccess.js';
 import { isLocalHostname } from '../src/lib/earlyAccessState.js';
+import { buildHrefWithQuery } from '../src/lib/navigation.js';
+import { normalizeRoute } from '../src/lib/routerContext.js';
+import { renderRoute } from '../src/entry-server.js';
 import {
   handleWaitlistRequest,
   signToken,
@@ -718,5 +721,36 @@ describe('Waitlist Edge Function consent, unsubscribe, cancellation, and retry s
     expect(await cancelPost.json()).toEqual({ ok: true });
     expect(harness.rows[0].marketing_consent).toBe(false);
     expect(harness.rows[0].registration_status).toBe('unsubscribed');
+  });
+});
+
+describe('Waitlist & SPA routing normalization and SSR prerendering', () => {
+  it('resolves clean, trailing-slash, and query-parameter URLs without falling back to /404', () => {
+    expect(normalizeRoute('/')).toBe('/');
+    expect(normalizeRoute('/?ref=instagram')).toBe('/');
+    expect(normalizeRoute('/waitlist')).toBe('/waitlist');
+    expect(normalizeRoute('/waitlist/')).toBe('/waitlist');
+    expect(normalizeRoute('/waitlist?ref=ig&utm_source=instagram')).toBe('/waitlist');
+    expect(normalizeRoute('/waitlist/?utm_medium=bio#top')).toBe('/waitlist');
+    expect(normalizeRoute('/Waitlist')).toBe('/waitlist');
+    expect(normalizeRoute('/waitlist/thank-you')).toBe('/waitlist/thank-you');
+    expect(normalizeRoute('/waitlist/thank-you?ref=x')).toBe('/waitlist/thank-you');
+    expect(normalizeRoute('/privacy')).toBe('/privacy');
+    expect(normalizeRoute('/terms')).toBe('/terms');
+    expect(normalizeRoute('/risk-disclaimer')).toBe('/risk-disclaimer');
+    expect(normalizeRoute('/does-not-exist')).toBe('/404');
+  });
+
+  it('merges query strings cleanly in buildHrefWithQuery without duplicate question marks', () => {
+    expect(buildHrefWithQuery('/waitlist?ref=ig')).toBe('/waitlist?ref=ig');
+    expect(buildHrefWithQuery('/waitlist?ref=ig#frame')).toBe('/waitlist?ref=ig#frame');
+  });
+
+  it('prerenders /waitlist in closed state without SSR Suspense errors or custom 404 markup', () => {
+    const html = renderRoute('/waitlist');
+    expect(html).not.toContain('Switched to client rendering');
+    expect(html).not.toContain('Page not found');
+    expect(html).toContain('Early access opens shortly.');
+    expect(html).not.toContain('<input');
   });
 });

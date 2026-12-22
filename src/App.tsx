@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { initAnalytics } from './lib/analytics';
 import { initDesktopLenis } from './lib/lenis';
 import { RouterProvider } from './lib/router';
@@ -11,43 +11,36 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { StickyMobileCta } from './components/layout/StickyMobileCta';
 import { HomePage } from './pages/HomePage';
-
-const WaitlistPage = lazy(() => import('./pages/WaitlistPage'));
-const ThankYouPage = lazy(() => import('./pages/ThankYouPage'));
-const LegalPage = lazy(() => import('./pages/LegalPage'));
-const NotFoundPage = lazy(() => import('./pages/NotFoundPage'));
+import { WaitlistPage } from './pages/WaitlistPage';
+import { ThankYouPage } from './pages/ThankYouPage';
+import { LegalPage } from './pages/LegalPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 
 const RouteView: React.FC = () => {
   const { route } = useRouter();
 
-  if (route === '/') {
-    return <HomePage />;
-  }
-
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-[75dvh] py-40" aria-busy="true" />
-      }
-    >
-      {route === '/waitlist' && <WaitlistPage />}
-      {route === '/waitlist/thank-you' && <ThankYouPage />}
-      {route === '/privacy' && (
-        <LegalPage title="Privacy Policy" eyebrow="LEGAL" docKey="privacy" />
-      )}
-      {route === '/terms' && (
-        <LegalPage title="Terms of Use" eyebrow="LEGAL" docKey="terms" />
-      )}
-      {route === '/risk-disclaimer' && (
+  switch (route) {
+    case '/':
+      return <HomePage />;
+    case '/waitlist':
+      return <WaitlistPage />;
+    case '/waitlist/thank-you':
+      return <ThankYouPage />;
+    case '/privacy':
+      return <LegalPage title="Privacy Policy" eyebrow="LEGAL" docKey="privacy" />;
+    case '/terms':
+      return <LegalPage title="Terms of Use" eyebrow="LEGAL" docKey="terms" />;
+    case '/risk-disclaimer':
+      return (
         <LegalPage
           title="Risk Disclaimer"
           eyebrow="LEGAL"
           docKey="riskDisclaimer"
         />
-      )}
-      {route === '/404' && <NotFoundPage />}
-    </Suspense>
-  );
+      );
+    default:
+      return <NotFoundPage />;
+  }
 };
 
 const AppShell: React.FC = () => {

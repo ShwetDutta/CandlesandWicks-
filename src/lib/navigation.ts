@@ -59,10 +59,22 @@ export function getPreservedQueryString(): string {
 }
 
 export function buildHrefWithQuery(pathname: string): string {
-  const [cleanPath, hash] = pathname.split('#');
-  const basePath = cleanPath || '/';
-  const qs = getPreservedQueryString();
-  return `${basePath}${qs}${hash ? `#${hash}` : ''}`;
+  const [withoutHash, hash] = pathname.split('#');
+  const [rawPath, existingQuery = ''] = (withoutHash || '/').split('?');
+  const basePath = rawPath || '/';
+  const merged = new URLSearchParams(existingQuery);
+  const preservedQs = getPreservedQueryString().replace(/^\?/, '');
+
+  if (preservedQs) {
+    new URLSearchParams(preservedQs).forEach((value, key) => {
+      if (!merged.has(key)) {
+        merged.set(key, value);
+      }
+    });
+  }
+
+  const finalQuery = merged.toString();
+  return `${basePath}${finalQuery ? `?${finalQuery}` : ''}${hash ? `#${hash}` : ''}`;
 }
 
 export function buildEarlyAccessHref(): string {

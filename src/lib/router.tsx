@@ -144,8 +144,9 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
         return;
       }
 
-      const [rawPath, rawHash] = to.split('#');
-      const targetRoute = normalizeRoute(rawPath || '/');
+      const [withoutHash, rawHash] = to.split('#');
+      const [rawPathOnly] = (withoutHash || '/').split('?');
+      const targetRoute = normalizeRoute(rawPathOnly || '/');
       const targetAnchor = options?.anchor ?? (rawHash ? `#${rawHash}` : undefined);
 
       if (targetRoute === route && !targetAnchor) {
@@ -156,7 +157,7 @@ export const RouterProvider: React.FC<RouterProviderProps> = ({
       if (timerRef.current) window.clearTimeout(timerRef.current);
       if (swapTimerRef.current) window.clearTimeout(swapTimerRef.current);
 
-      const nextUrl = buildHrefWithQuery(rawPath || '/');
+      const nextUrl = buildHrefWithQuery(withoutHash || '/');
       const finalUrl = targetAnchor ? `${nextUrl}${targetAnchor}` : nextUrl;
 
       setIsTransitioning(true);

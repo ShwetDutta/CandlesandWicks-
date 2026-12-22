@@ -20,7 +20,10 @@ const VALID_ROUTES = new Set<string>([
 ]);
 
 export function normalizeRoute(pathname: string): AppRoute {
-  const trimmed = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  const withoutOrigin = pathname.replace(/^https?:\/\/[^/?#]+/i, '');
+  const pathOnly = (withoutOrigin.split(/[?#]/)[0] || '/').trim() || '/';
+  const lower = pathOnly.toLowerCase();
+  const trimmed = lower.length > 1 ? lower.replace(/\/+$/, '') : lower;
   if (VALID_ROUTES.has(trimmed)) {
     return trimmed as AppRoute;
   }
