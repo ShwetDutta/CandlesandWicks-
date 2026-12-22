@@ -129,9 +129,20 @@ export function useEarlyAccessStatus(): EarlyAccessResolvedStatus {
       controller.abort();
     }, STATUS_TIMEOUT_MS);
 
-    fetch('/api/early-access/status', {
+    const supabaseUrl =
+      (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim().replace(/\/+$/, '') ?? '';
+    const supabaseKey =
+      (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim() ?? '';
+
+    const statusUrl =
+      supabaseUrl && supabaseKey
+        ? `${supabaseUrl}/functions/v1/waitlist?action=status`
+        : '/api/early-access/status';
+
+    fetch(statusUrl, {
       method: 'GET',
       cache: 'no-store',
+      headers: supabaseUrl && supabaseKey ? { apikey: supabaseKey } : undefined,
       signal: controller.signal,
     })
       .then(async (res) => {

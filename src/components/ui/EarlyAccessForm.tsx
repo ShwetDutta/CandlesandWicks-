@@ -257,7 +257,6 @@ export const EarlyAccessForm: React.FC<EarlyAccessFormProps> = ({
   const step2TimerRef = useRef<number | null>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const emailInputRef = useRef<HTMLInputElement>(null);
-  const consentInputRef = useRef<HTMLInputElement>(null);
   const step2HeadingRef = useRef<HTMLHeadingElement>(null);
   const marketsInputRef = useRef<HTMLInputElement>(null);
   const whatsappInputRef = useRef<HTMLInputElement>(null);
@@ -334,8 +333,6 @@ export const EarlyAccessForm: React.FC<EarlyAccessFormProps> = ({
         nameInputRef.current?.focus();
       } else if (validation.errors.email) {
         emailInputRef.current?.focus();
-      } else if (validation.errors.consent) {
-        consentInputRef.current?.focus();
       }
       return;
     }
@@ -357,7 +354,7 @@ export const EarlyAccessForm: React.FC<EarlyAccessFormProps> = ({
         {
           name: validation.cleaned.name,
           email: validation.cleaned.email,
-          consent: true,
+          consent: validation.cleaned.consent,
           consentTextVersion: CONSENT_TEXT_VERSION,
           ref: attribution.ref,
           utm_source: attribution.utm_source,
@@ -538,21 +535,11 @@ export const EarlyAccessForm: React.FC<EarlyAccessFormProps> = ({
             >
               <span className="relative mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center">
                 <input
-                  ref={consentInputRef}
                   id="ea-consent"
                   name="consent"
                   type="checkbox"
                   checked={consent}
-                  onChange={(e) => {
-                    setConsent(e.target.checked);
-                    if (e.target.checked && step1Errors.consent) {
-                      setStep1Errors((prev) => ({ ...prev, consent: undefined }));
-                    }
-                  }}
-                  aria-invalid={step1Errors.consent ? 'true' : 'false'}
-                  aria-describedby={
-                    step1Errors.consent ? 'ea-consent-error' : undefined
-                  }
+                  onChange={(e) => setConsent(e.target.checked)}
                   className="peer h-5 w-5 cursor-pointer appearance-none rounded-[3px] border border-[var(--line-strong)] bg-[var(--bg-raised)] transition-colors checked:border-[var(--emerald-bright)] checked:bg-[var(--emerald-bright)]"
                 />
                 <span
@@ -584,20 +571,6 @@ export const EarlyAccessForm: React.FC<EarlyAccessFormProps> = ({
                 {earlyAccessCopy.step1.consentSuffix}
               </span>
             </label>
-
-            {step1Errors.consent ? (
-              <p
-                id="ea-consent-error"
-                role="alert"
-                className="mt-1.5 flex items-center gap-1.5 font-mono text-[0.75rem] text-[var(--silver-1)]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--emerald-bright)]"
-                />
-                <span>{step1Errors.consent}</span>
-              </p>
-            ) : null}
           </div>
 
           <div aria-live="polite" className="min-h-[1px]">

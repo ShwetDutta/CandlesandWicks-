@@ -27,67 +27,47 @@ All visible copy, section headings, channel previews, FAQ items, social URLs, an
 ### 2. Swap the Founder Video
 Replace `public/video.mp4` or update `foundersCopy.video` inside [`src/content/copy.ts`](src/content/copy.ts), and confirm `sharedExperienceLine` before launch.
 
-## Early access page
+## Early access page (Supabase + Resend)
 
-The `/waitlist` and `/waitlist/thank-you` routes are implemented as a frontend-only two-step flow with an isolated submission adapter ready for the backend.
+The `/waitlist` and `/waitlist/thank-you` routes are integrated with **Supabase** (PostgreSQL + RLS + Edge Function) and **Resend** for welcome emails while keeping production safely closed until enabled.
+
+### Backend Infrastructure (`supabase/`)
+
+- **Project:** `candles-and-wicks` (`https://cvarxdohbblxsgumzvlt.supabase.co`, region `ap-south-1`, org `Candles&Wicks`)
+- **Database Migration:** [`supabase/migrations/20261222000001_create_waitlist_registrations.sql`](supabase/migrations/20261222000001_create_waitlist_registrations.sql) & [`20261222000002_enable_rls_on_private_rate_limits.sql`](supabase/migrations/20261222000002_enable_rls_on_private_rate_limits.sql)
+  - `public.waitlist_registrations`: UUID PK, `name`, unique normalized lowercase `email`, `signup_timestamp`, `signup_source` + UTM/landing path, optional `marketing_consent` (defaults to `false`), `registration_status`, `welcome_email_sent_at`, and optional Step 2 fields (`country`, `experience`, `markets`, `goal`, `involvement`, `whatsapp`, `whatsapp_ok`).
+  - **RLS:** `anon`/`authenticated` have insert-only privileges (`marketing_consent` optional) and **cannot** `SELECT`, `UPDATE`, or `DELETE` any rows.
+  - **Rate Limiting & Retry Safety:** Private unexposed `private.rate_limits` table (`check_waitlist_rate_limit`, SHA-256 hashed IP keys, never storing raw IP addresses) and atomic `claim_waitlist_welcome` RPC preventing duplicate welcome emails during retries.
+- **Edge Function:** [`supabase/functions/waitlist/index.ts`](supabase/functions/waitlist/index.ts) & [`supabase/functions/waitlist/handler.ts`](supabase/functions/waitlist/handler.ts)
+  - `GET ?action=status`: returns `{ state: "live" | "closed" }` (`Cache-Control: no-store`).
+  - `POST` (`action: "register"`): validates Step 1 inputs (`marketing_consent` optional, default `false`), rejects bots silently, checks distributed rate limit, upserts duplicate emails cleanly without revealing prior registration state, sends welcome email once via **Resend**, and returns a 30-minute HMAC Step 2 token.
+  - `POST` (`action: "profile"`): verifies token signature/expiry and updates optional Step 2 fields.
+  - `GET`/`POST ?action=unsubscribe&token=...`: signed marketing opt-out using opaque registration IDs (`GET` shows confirmation form so link scanners stay read-only; `POST` and RFC 8058 one-click set `marketing_consent = false` only, keeping the registration on the waitlist).
+  - `GET`/`POST ?action=cancel-waitlist&token=...`: separate explicit waitlist cancellation flow (`GET` confirmation form → `POST` sets `marketing_consent = false` and `registration_status = 'unsubscribed'`).
 
 ### States & Go-Live Switch
 
 - **`closed`** (production default): renders the `"OPENING SHORTLY"` panel with social links and **zero form inputs** in the DOM. Direct visits to `/waitlist/thank-you` redirect to `/waitlist`.
-- **`preview`** (local `npm run dev` / `localhost` default when `VITE_EARLY_ACCESS_STATE` is unset): renders the full interactive form with the `"PREVIEW MODE. Nothing you enter is saved or sent."` banner and mocks submissions locally (900ms delay, zero network calls or storage). Non-local hostnames always force `preview` -> `closed`.
-- **`live`** (production server-controlled): `/waitlist` checks `GET /api/early-access/status` (with a 3s timeout, defaulting cleanly to `closed` on timeout or error). Status returns `"live"` **only** when ALL server environment variables are configured on Vercel:
-  - `EARLY_ACCESS_LIVE=true`
-  - `LEGAL_REVIEWED=true`
-  - `BREVO_API_KEY`
-  - `BREVO_LIST_ID`
-  - `SENDER_EMAIL`
-  - `REPLY_TO_EMAIL`
-  - `FORM_TOKEN_SECRET` (at least 32 random characters)
+- **`preview`** (local `npm run dev` / `localhost` default when `VITE_EARLY_ACCESS_STATE` is unset): renders the full interactive form with the `"PREVIEW MODE. Nothing you enter is saved or sent."` banner and mocks submissions locally (900ms delay, zero network calls or storage).
+- **`live`** (production server-controlled): `/waitlist` checks `GET ${VITE_SUPABASE_URL}/functions/v1/waitlist?action=status` (3s timeout, defaulting to `closed`). Returns `"live"` only when Edge Function secrets `EARLY_ACCESS_LIVE=true` and `LEGAL_REVIEWED=true` are set in Supabase.
 
-> **Instant kill switch:** Set `EARLY_ACCESS_LIVE=false` in Vercel Environment Variables. Changing any of the server variables takes effect immediately on `/api/early-access/status` and `/api/early-access*` without a rebuild.
-
-> **Legal review notice:** The current `/privacy`, `/terms`, and `/risk-disclaimer` pages contain plain-language **drafts** (flagged with a `"DRAFT. Pending legal review."` banner until `VITE_LEGAL_REVIEWED=true`). These drafts are **not legal advice** and must be reviewed by a qualified professional before setting `LEGAL_REVIEWED=true` or `VITE_LEGAL_REVIEWED=true`.
-
-> **Brevo Free-Plan Limit:** Brevo's free tier enforces a **300 emails per day** limit (across transactional welcome emails and campaigns). Monitor your daily send quota cleanly if expecting a burst of signups, and upgrade if needed before promoting broadly.
-
-### Submission Contract (`src/lib/earlyAccess.ts` & `api/early-access/*`)
-
-- **Step 0 (`GET /api/early-access/status`)**: returns `{ state: "live" | "closed" }` with `Cache-Control: no-store`.
-- **Step 1 (`POST /api/early-access`)**:
-  - Request JSON: `{ name, email, consent: true, consentTextVersion: "v1-2026-12", ref, utm_source, utm_medium, utm_campaign, landingPath, company, elapsedMs }` (plus optional `turnstileToken` if Turnstile is configured).
-  - Returns `404` when closed; silently returns `{ ok: true }` without saving when honeypot `company` is non-empty or `elapsedMs < 2000`.
-  - Response JSON: `{ ok: true, token }` (30-minute HMAC-SHA256 token).
-- **Step 2 (`POST /api/early-access/profile`)**:
-  - Request JSON: `{ token, country, experience, markets, goal, involvement, whatsapp, whatsappOk }`.
-  - `whatsapp` is stored only when valid (`+<countryCode> <digits>`) and `whatsappOk === true`.
-  - Response JSON: `{ ok: true }`.
-- **Unsubscribe (`GET` / `POST /api/early-access/unsubscribe?token=...`)**:
-  - Verifies signed token and sets `emailBlacklisted: true` on the Brevo contact.
-
-### Scripts
-
-```bash
-npm test                                    # Run unit & API handler tests (Vitest)
-npm run email:preview                       # Render welcome email HTML/text preview into tmp/
-npm run setup:brevo                         # Idempotently create Brevo list & 16 attributes
-npm run preflight -- https://candlesandwicks.si
-npm run smoke-test -- https://candlesandwicks.si you@example.com
-npm run resend-welcomes -- --dry-run        # Preview contacts missing WELCOME_SENT_AT
-```
+> **Legal review notice:** `/privacy`, `/terms`, and `/risk-disclaimer` currently display plain-language **drafts** (flagged `"DRAFT. Pending legal review."` until `VITE_LEGAL_REVIEWED=true`). They are **not legal advice** and must be reviewed by a qualified professional before setting `LEGAL_REVIEWED=true` / `VITE_LEGAL_REVIEWED=true`.
 
 ## Go-live checklist
 
-Follow these steps in order before enabling public signups:
-
-1. **Create the Brevo account and API key.**
-2. **Set `BREVO_API_KEY` locally** (in `.env.local` or shell) and run `npm run setup:brevo` to create the `"Early access"` list and required contact attributes; copy the printed `BREVO_LIST_ID`.
-3. **Add the sender in Brevo and authenticate the domain** (`SPF`, `DKIM`, `DMARC`) at your DNS provider; wait for verification.
-4. **Set all environment variables on the host** (Vercel Project Settings → Environment Variables, never committed in the repo — see `.env.example`).
-5. **Have the legal pages reviewed** by a qualified person, then set both `LEGAL_REVIEWED=true` and `VITE_LEGAL_REVIEWED=true` (and redeploy once so static `/privacy`, `/terms`, and `/risk-disclaimer` remove the draft banner).
-6. **Run preflight against the deployed URL** (`npm run preflight -- https://candlesandwicks.si`) until every check reports `PASS`.
-7. **Set `EARLY_ACCESS_LIVE=true`** in Vercel Environment Variables.
-8. **Run the smoke test** (`npm run smoke-test -- https://candlesandwicks.si you@example.com`) with a personal email; confirm the contact and attributes appear in Brevo, verify the welcome email arrives in **Gmail and Outlook** (checking Primary vs Promotions/spam), and confirm the **unsubscribe** link works.
-9. **Test on a real phone** through the Instagram and X bio links, including a hard refresh on `/waitlist`.
+1. **Verify domain in Resend** (`candlesandwicks.si` — add SPF/DKIM DNS records in your DNS provider and wait for verification).
+2. **Set Supabase Edge Function Secrets** (in Supabase Dashboard → Edge Functions → Secrets, never in frontend/GitHub):
+   - `RESEND_API_KEY`
+   - `RESEND_FROM_EMAIL` (e.g. `Candles & Wicks <hello@candlesandwicks.si>`)
+   - `RESEND_REPLY_TO`
+   - `WAITLIST_TOKEN_SECRET` (32+ random characters)
+   - `LEGAL_REVIEWED=false` (set `true` after legal review)
+   - `EARLY_ACCESS_LIVE=false` (set `true` when ready to open; flip to `false` anytime as an instant kill switch)
+3. **Set Frontend Env Vars on Vercel:**
+   - `VITE_SUPABASE_URL=https://cvarxdohbblxsgumzvlt.supabase.co`
+   - `VITE_SUPABASE_PUBLISHABLE_KEY=<default publishable key>`
+   - `VITE_LEGAL_REVIEWED=true` (after legal review, redeploy so static legal pages drop the draft banner)
+4. **Test end-to-end:** submit a test signup on `/waitlist`, verify the row appears in `public.waitlist_registrations`, confirm the welcome email arrives in Gmail/Outlook with `welcome_email_sent_at` populated, test duplicate retry (zero second email), and verify the unsubscribe link works.
 
 ### 4. Change the Color Palette
 Update the CSS variables in [`src/styles/tokens.css`](src/styles/tokens.css) (`--bg`, `--surface`, `--emerald`, `--emerald-bright`, `--silver-1..3`, etc.). Tailwind v4 `@theme` in [`src/index.css`](src/index.css) maps directly to those variables.

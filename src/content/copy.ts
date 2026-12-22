@@ -410,9 +410,9 @@ export const earlyAccessCopy = {
     nameLabel: 'Name',
     emailLabel: 'Email',
     consentPrefix:
-      "I agree to receive emails from Candles & Wicks about the early-access community. I've read the ",
+      'I agree to receive marketing updates by email from Candles & Wicks. I\'ve read the ',
     consentLinkLabel: 'Privacy Policy',
-    consentSuffix: '.',
+    consentSuffix: '. (Optional)',
     submitLabel: 'Request early access',
     submittingLabel: 'Sending request…',
   },
@@ -495,7 +495,8 @@ export const legalCopy = {
           'When you submit the early-access request form, we collect only the information you provide plus basic campaign attribution:',
         ],
         bullets: [
-          'Required details: your name and email address, together with the timestamp and version of the consent statement you accepted.',
+          'Required details: your name and email address.',
+          'Optional marketing consent: recorded only if you opt in to marketing email updates (with timestamp and version; defaults to false).',
           'Optional tailoring details (Step 2): your country, trading experience range, markets you trade or want to learn, learning/software goals, and preferred involvement.',
           'Optional WhatsApp number: stored only if you enter a number and separately check the box confirming it is OK to contact you on WhatsApp about early access.',
           'Attribution parameters: referral or UTM parameters (?ref=, utm_source, utm_medium, utm_campaign) and landing path.',
@@ -504,14 +505,14 @@ export const legalCopy = {
       {
         heading: 'How and why we use your information',
         paragraphs: [
-          'We use your information strictly to send your welcome confirmation email, notify you when the Candles & Wicks early-access community opens, and tailor educational materials to what members want to learn.',
+          'We use your information strictly to send your welcome confirmation email, notify you when the Candles & Wicks early-access community opens (if opted in or requested), and tailor educational materials to what members want to learn.',
           'We do not sell, rent, or trade your personal data. We do not store IP addresses with your contact record.',
         ],
       },
       {
-        heading: 'Service provider (Brevo)',
+        heading: 'Infrastructure & email delivery (Supabase & Resend)',
         paragraphs: [
-          'We store early-access contact records and send transactional and community emails through Brevo, acting solely as our email service processor on our behalf.',
+          'Waitlist registrations are stored in our Supabase (PostgreSQL) database with Row Level Security enabled, and transactional welcome emails are sent through Resend acting solely as our email service provider on our behalf.',
         ],
       },
       {

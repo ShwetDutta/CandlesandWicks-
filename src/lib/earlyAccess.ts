@@ -17,7 +17,7 @@ export interface AttributionParams {
 export interface Step1Payload {
   name: string;
   email: string;
-  consent: true;
+  consent: boolean;
   consentTextVersion: string;
   ref: string;
   utm_source: string;
@@ -84,7 +84,7 @@ export function normalizeEmail(raw: string): string {
 export function validateStep1(input: Step1ValidationInput): {
   valid: boolean;
   errors: Step1ValidationErrors;
-  cleaned: { name: string; email: string; company: string };
+  cleaned: { name: string; email: string; consent: boolean; company: string };
 } {
   const errors: Step1ValidationErrors = {};
   const trimmedName = input.name.trim();
@@ -102,17 +102,13 @@ export function validateStep1(input: Step1ValidationInput): {
     errors.email = 'Please enter a valid email address.';
   }
 
-  if (!input.consent) {
-    errors.consent =
-      'Please confirm you agree to receive early-access emails and have read the Privacy Policy.';
-  }
-
   return {
     valid: Object.keys(errors).length === 0,
     errors,
     cleaned: {
       name: trimmedName,
       email: normalizedEmail,
+      consent: input.consent === true,
       company: input.company,
     },
   };
@@ -193,14 +189,21 @@ export function readAttributionParams(): AttributionParams {
 
 function waitMs(ms: number): Promise<void> {
   return new Promise((resolve) => {
-    window.setTimeout(resolve, ms);
+    globalThis.setTimeout(resolve, ms);
   });
 }
 
-async function postJson<TResponse>(url: string, body: unknown): Promise<TResponse> {
+async function postJson<TResponse>(
+  url: string,
+  body: unknown,
+  extraHeaders: Record<string, string> = {}
+): Promise<TResponse> {
   const response = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      ...extraHeaders,
+    },
     body: JSON.stringify(body),
   });
 
@@ -217,6 +220,14 @@ async function postJson<TResponse>(url: string, body: unknown): Promise<TRespons
   }
 
   return parsed as TResponse;
+}
+
+function getSupabaseEdgeConfig(): { url: string; publishableKey: string } | null {
+  const rawUrl = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim() ?? '';
+  const rawKey =
+    (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim() ?? '';
+  if (!rawUrl || !rawKey) return null;
+  return { url: rawUrl.replace(/\/+$/, ''), publishableKey: rawKey };
 }
 
 export async function submitStep1(
@@ -238,7 +249,15 @@ export async function submitStep1(
     return { ok: true, token: 'preview-mock-token' };
   }
 
-  const data = await postJson<Step1Response>('/api/early-access', payload);
+  const supa = getSupabaseEdgeConfig();
+  const data = supa
+    ? await postJson<Step1Response>(
+        `${supa.url}/functions/v1/waitlist`,
+        { action: 'register', ...payload },
+        { apikey: supa.publishableKey }
+      )
+    : await postJson<Step1Response>('/api/early-access', payload);
+
   if (typeof data.token !== 'string' || data.token.length === 0) {
     throw new Error(GENERIC_SUBMIT_ERROR);
   }
@@ -260,7 +279,14 @@ export async function submitStep2(
     return { ok: true };
   }
 
-  return postJson<Step2Response>('/api/early-access/profile', payload);
+  const supa = getSupabaseEdgeConfig();
+  return supa
+    ? postJson<Step2Response>(
+        `${supa.url}/functions/v1/waitlist`,
+        { action: 'profile', ...payload },
+        { apikey: supa.publishableKey }
+      )
+    : postJson<Step2Response>('/api/early-access/profile', payload);
 }
 
 /**

@@ -1,532 +1,722 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { ServerEnv } from '../api/_lib/config.js';
-import { isEarlyAccessLive } from '../api/_lib/config.js';
 import {
-  handleStatusRequest,
-  handleStep1Request,
-  handleStep2Request,
-  handleUnsubscribeRequest,
-} from '../api/_lib/handlers.js';
-import { InMemoryRateLimiter } from '../api/_lib/security.js';
+  submitStep1,
+  submitStep2,
+  validateStep1,
+  validateStep2,
+} from '../src/lib/earlyAccess.js';
+import { isLocalHostname } from '../src/lib/earlyAccessState.js';
 import {
-  signFormToken,
-  signUnsubscribeToken,
-  verifyFormToken,
-  verifyUnsubscribeToken,
-} from '../api/_lib/token.js';
-import { validateStep1Body, validateStep2Body } from '../api/_lib/validation.js';
-import { renderWelcomeEmail } from '../api/_lib/welcomeEmail.js';
+  handleWaitlistRequest,
+  signToken,
+  TOKEN_TTL_MS,
+  UNSUB_TOKEN_TTL_MS,
+  type WaitlistDbClient,
+} from '../supabase/functions/waitlist/handler.js';
+import {
+  ADMISSION_CLARIFICATION,
+  renderWelcomeEmail,
+  WELCOME_EMAIL_PREHEADER,
+  WELCOME_EMAIL_SUBJECT,
+  WELCOME_SOCIALS,
+} from '../supabase/functions/waitlist/welcomeEmail.js';
 
-function makeLiveEnv(overrides: Partial<ServerEnv> = {}): ServerEnv {
-  return {
+interface WaitlistRow {
+  id: string;
+  name: string;
+  email: string;
+  signup_source: string;
+  utm_source: string;
+  utm_medium: string;
+  utm_campaign: string;
+  landing_path: string;
+  marketing_consent: boolean;
+  consent_text_version: string;
+  consent_at: string | null;
+  registration_status: string;
+  welcome_email_sent_at: string | null;
+  welcome_email_claimed_at: string | null;
+  country: string;
+  experience: string;
+  markets: string;
+  goal: string;
+  involvement: string;
+  whatsapp: string;
+  whatsapp_ok: boolean;
+  updated_at: string;
+}
+
+function createInMemoryWaitlistHarness(options?: {
+  envOverrides?: Record<string, string>;
+  initialNow?: number;
+}) {
+  let currentNow = options?.initialNow ?? 1_766_000_000_000;
+  const rows: WaitlistRow[] = [];
+  let idCounter = 1;
+  let updateCount = 0;
+
+  const envMap: Record<string, string> = {
+    SUPABASE_URL: 'https://cvarxdohbblxsgumzvlt.supabase.co',
+    SUPABASE_SERVICE_ROLE_KEY: 'test-service-role-secret',
+    WAITLIST_TOKEN_SECRET: 'test-waitlist-hmac-secret-at-least-32-chars',
+    RESEND_API_KEY: 're_test_secret_key_never_logged',
+    RESEND_FROM_EMAIL: 'Candles & Wicks <hello@send.candlesandwicks.si>',
+    RESEND_REPLY_TO: 'contact@candlesandwicks.si',
     EARLY_ACCESS_LIVE: 'true',
     LEGAL_REVIEWED: 'true',
-    BREVO_API_KEY: 'xkeysib-test-key',
-    BREVO_LIST_ID: '14',
-    SENDER_EMAIL: 'hello@candlesandwicks.si',
-    REPLY_TO_EMAIL: 'reply@candlesandwicks.si',
-    FORM_TOKEN_SECRET: '0123456789abcdef0123456789abcdef_secret',
-    TURNSTILE_SECRET_KEY: '',
-    ALLOWED_ORIGINS: '',
-    ...overrides,
+    ...options?.envOverrides,
+  };
+
+  const dbClient: WaitlistDbClient = {
+    from() {
+      return {
+        select() {
+          return {
+            eq(column: string, value: string) {
+              return {
+                async maybeSingle<T>() {
+                  const found =
+                    rows.find((r) => (r as unknown as Record<string, unknown>)[column] === value) ??
+                    null;
+                  return { data: (found ? { ...found } : null) as T | null, error: null };
+                },
+              };
+            },
+          };
+        },
+        insert(values: Record<string, unknown>) {
+          return {
+            select() {
+              return {
+                async single<T>() {
+                  const email = String(values.email ?? '');
+                  if (rows.some((r) => r.email === email)) {
+                    return { data: null, error: { code: '23505' } };
+                  }
+                  const newRow: WaitlistRow = {
+                    id: `00000000-0000-4000-8000-00000000000${idCounter++}`,
+                    name: String(values.name ?? ''),
+                    email,
+                    signup_source: String(values.signup_source ?? ''),
+                    utm_source: String(values.utm_source ?? ''),
+                    utm_medium: String(values.utm_medium ?? ''),
+                    utm_campaign: String(values.utm_campaign ?? ''),
+                    landing_path: String(values.landing_path ?? ''),
+                    marketing_consent: Boolean(values.marketing_consent),
+                    consent_text_version: String(values.consent_text_version ?? 'v1-2026-12'),
+                    consent_at: (values.consent_at as string | null) ?? null,
+                    registration_status: String(values.registration_status ?? 'registered'),
+                    welcome_email_sent_at: null,
+                    welcome_email_claimed_at: null,
+                    country: '',
+                    experience: '',
+                    markets: '',
+                    goal: '',
+                    involvement: '',
+                    whatsapp: '',
+                    whatsapp_ok: false,
+                    updated_at: new Date(currentNow).toISOString(),
+                  };
+                  rows.push(newRow);
+                  return { data: { id: newRow.id } as T, error: null };
+                },
+              };
+            },
+          };
+        },
+        update(values: Record<string, unknown>) {
+          return {
+            async eq(column: string, value: string) {
+              updateCount += 1;
+              for (const row of rows) {
+                if ((row as unknown as Record<string, unknown>)[column] === value) {
+                  Object.assign(row, values);
+                }
+              }
+              return { error: null };
+            },
+          };
+        },
+      };
+    },
+    async rpc(fn: string, params: Record<string, unknown>) {
+      if (fn === 'check_waitlist_rate_limit') {
+        return { data: true, error: null };
+      }
+      if (fn === 'claim_waitlist_welcome') {
+        const email = String(params.p_email ?? '');
+        const row = rows.find((r) => r.email === email);
+        if (!row || row.welcome_email_sent_at !== null) {
+          return { data: false, error: null };
+        }
+        const claimedAtMs = row.welcome_email_claimed_at
+          ? Date.parse(row.welcome_email_claimed_at)
+          : null;
+        if (claimedAtMs !== null && currentNow - claimedAtMs < 120_000) {
+          return { data: false, error: null };
+        }
+        row.welcome_email_claimed_at = new Date(currentNow).toISOString();
+        return { data: true, error: null };
+      }
+      return { data: null, error: { code: '42883' } };
+    },
+  };
+
+  const sentEmails: Array<Record<string, unknown>> = [];
+  const loggedErrors: Array<{ event: string; meta?: Record<string, unknown> }> = [];
+  let failNextResend = false;
+
+  const fetchFn: typeof fetch = async (_input, init) => {
+    if (failNextResend) {
+      failNextResend = false;
+      return new Response(JSON.stringify({ message: 'upstream error' }), { status: 500 });
+    }
+    const payload = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+    sentEmails.push(payload);
+    return new Response(JSON.stringify({ id: `email_${sentEmails.length}` }), { status: 200 });
+  };
+
+  async function invoke(req: Request): Promise<Response> {
+    return handleWaitlistRequest(req, {
+      createDbClient: () => dbClient,
+      getEnv: (name: string) => envMap[name],
+      fetchFn,
+      nowFn: () => currentNow,
+      logError: (event, meta) => {
+        loggedErrors.push({ event, meta });
+      },
+    });
+  }
+
+  return {
+    rows,
+    sentEmails,
+    loggedErrors,
+    getUpdateCount: () => updateCount,
+    advanceTime: (ms: number) => {
+      currentNow += ms;
+    },
+    setFailNextResend: (val: boolean) => {
+      failNextResend = val;
+    },
+    envMap,
+    invoke,
   };
 }
 
-function makeJsonRequest(
-  url: string,
-  body: unknown,
-  headers: Record<string, string> = {}
-): Request {
-  return new Request(url, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Origin: 'https://candlesandwicks.si',
-      ...headers,
-    },
-    body: typeof body === 'string' ? body : JSON.stringify(body),
-  });
-}
-
-describe('go-live gate (config & status)', () => {
-  it('returns closed when EARLY_ACCESS_LIVE, LEGAL_REVIEWED, or secrets are missing', () => {
-    const base = makeLiveEnv();
-    expect(isEarlyAccessLive(base)).toBe(true);
-
-    expect(isEarlyAccessLive({ ...base, EARLY_ACCESS_LIVE: 'false' })).toBe(false);
-    expect(isEarlyAccessLive({ ...base, LEGAL_REVIEWED: 'false' })).toBe(false);
-    expect(isEarlyAccessLive({ ...base, BREVO_API_KEY: '' })).toBe(false);
-    expect(isEarlyAccessLive({ ...base, BREVO_LIST_ID: 'abc' })).toBe(false);
-    expect(isEarlyAccessLive({ ...base, SENDER_EMAIL: 'bad' })).toBe(false);
-    expect(isEarlyAccessLive({ ...base, REPLY_TO_EMAIL: '' })).toBe(false);
-    expect(isEarlyAccessLive({ ...base, FORM_TOKEN_SECRET: 'too-short' })).toBe(false);
-  });
-
-  it('GET /api/early-access/status returns no-store live/closed without leaking condition details', async () => {
-    const closedRes = handleStatusRequest({
-      env: makeLiveEnv({ EARLY_ACCESS_LIVE: 'false' }),
-    });
-    expect(closedRes.status).toBe(200);
-    expect(closedRes.headers.get('cache-control')).toBe('no-store');
-    expect(await closedRes.json()).toEqual({ state: 'closed' });
-
-    const liveRes = handleStatusRequest({ env: makeLiveEnv() });
-    expect(liveRes.status).toBe(200);
-    expect(liveRes.headers.get('cache-control')).toBe('no-store');
-    expect(await liveRes.json()).toEqual({ state: 'live' });
-  });
-
-  it('closed state returns 404 for both Step 1 and Step 2 POST endpoints', async () => {
-    const env = makeLiveEnv({ EARLY_ACCESS_LIVE: 'false' });
-    const fetchMock = vi.fn<typeof fetch>();
-
-    const r1 = await handleStep1Request(
-      makeJsonRequest('https://candlesandwicks.si/api/early-access', {
-        name: 'Aarav',
-        email: 'aarav@example.com',
-        consent: true,
-        elapsedMs: 4000,
-      }),
-      { env, fetchImpl: fetchMock }
-    );
-    expect(r1.status).toBe(404);
-
-    const r2 = await handleStep2Request(
-      makeJsonRequest('https://candlesandwicks.si/api/early-access/profile', {
-        token: 'abc',
-      }),
-      { env, fetchImpl: fetchMock }
-    );
-    expect(r2.status).toBe(404);
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-});
-
-describe('validation rules', () => {
-  it('validates and normalizes Step 1 payload', () => {
-    const okRes = validateStep1Body({
-      name: '  Priya Sharma  ',
-      email: '  PRIYA@Example.COM ',
-      consent: true,
-      consentTextVersion: 'v1-2026-12',
-      ref: 'ig_bio',
-      utm_source: 'instagram',
-      utm_medium: 'social',
-      utm_campaign: 'launch',
-      landingPath: '/waitlist',
+describe('frontend waitlist validation & optional marketing consent', () => {
+  it('allows registration when marketing consent is omitted/false (default)', () => {
+    const res = validateStep1({
+      name: '  Aarav Sharma ',
+      email: '  AARAV@Example.COM ',
+      consent: false,
       company: '',
-      elapsedMs: 3200,
-    });
-    expect(okRes.ok).toBe(true);
-    if (okRes.ok) {
-      expect(okRes.data.name).toBe('Priya Sharma');
-      expect(okRes.data.email).toBe('priya@example.com');
-    }
-
-    expect(
-      validateStep1Body({ name: 'a'.repeat(81), email: 'a@b.com', consent: true }).ok
-    ).toBe(false);
-    expect(
-      validateStep1Body({ name: 'A', email: 'not-an-email', consent: true }).ok
-    ).toBe(false);
-    expect(
-      validateStep1Body({ name: 'A', email: 'a@b.com', consent: 'true' }).ok
-    ).toBe(false);
-    expect(
-      validateStep1Body({
-        name: 'A',
-        email: 'a@b.com',
-        consent: true,
-        ref: 'r'.repeat(121),
-      }).ok
-    ).toBe(false);
-  });
-
-  it('validates Step 2 enums, markets max 120 chars, whatsapp format, and consent requirement', () => {
-    expect(
-      validateStep2Body({
-        token: 'tok',
-        country: 'India',
-        experience: '1to3',
-        markets: 'Indices, Macro',
-        goal: 'both',
-        involvement: 'shape',
-        whatsapp: '+91 9876543210',
-        whatsappOk: true,
-      })
-    ).toMatchObject({
-      ok: true,
-      data: {
-        whatsapp: '+91 9876543210',
-        whatsappOk: true,
-      },
     });
 
-    // When whatsappOk is false, number must NOT be stored
-    const noConsent = validateStep2Body({
-      token: 'tok',
-      whatsapp: '+91 9876543210',
-      whatsappOk: false,
-    });
-    expect(noConsent.ok).toBe(true);
-    if (noConsent.ok) {
-      expect(noConsent.data.whatsapp).toBe('');
-      expect(noConsent.data.whatsappOk).toBe(false);
-    }
-
-    expect(validateStep2Body({ token: 'tok', experience: 'invalid' }).ok).toBe(false);
-    expect(validateStep2Body({ token: 'tok', goal: 'signals' }).ok).toBe(false);
-    expect(validateStep2Body({ token: 'tok', involvement: 'other' }).ok).toBe(false);
-    expect(
-      validateStep2Body({ token: 'tok', markets: 'm'.repeat(121) }).ok
-    ).toBe(false);
-    expect(
-      validateStep2Body({ token: 'tok', whatsapp: '9876543210', whatsappOk: true }).ok
-    ).toBe(false);
-    expect(
-      validateStep2Body({ token: 'tok', whatsapp: '+91 abcdef', whatsappOk: true }).ok
-    ).toBe(false);
-  });
-});
-
-describe('token sign, verify, expiry, and tamper resistance', () => {
-  const secret = '0123456789abcdef0123456789abcdef_secret';
-
-  it('verifies valid token and rejects expired or tampered tokens', () => {
-    const start = 1_700_000_000_000;
-    const token = signFormToken('trader@example.com', secret, start);
-
-    expect(verifyFormToken(token, secret, start + 10_000)).toEqual({
-      valid: true,
-      email: 'trader@example.com',
-    });
-
-    // 30m + 1ms -> expired
-    expect(verifyFormToken(token, secret, start + 30 * 60 * 1000 + 1)).toEqual({
-      valid: false,
-    });
-
-    // Tampered signature
-    const [payload, sig] = token.split('.');
-    const badSig = `${sig.slice(0, -1)}${sig.endsWith('a') ? 'b' : 'a'}`;
-    expect(verifyFormToken(`${payload}.${badSig}`, secret, start + 1000)).toEqual({
-      valid: false,
-    });
-
-    // Wrong secret
-    expect(verifyFormToken(token, 'other_secret_that_is_over_32_characters', start + 1000)).toEqual({
-      valid: false,
+    expect(res.valid).toBe(true);
+    expect(res.errors).toEqual({});
+    expect(res.cleaned).toEqual({
+      name: 'Aarav Sharma',
+      email: 'aarav@example.com',
+      consent: false,
+      company: '',
     });
   });
 
-  it('rejects profile tokens when passed to unsubscribe verifier and vice versa', () => {
-    const formTok = signFormToken('trader@example.com', secret);
-    const unsubTok = signUnsubscribeToken('trader@example.com', secret);
-
-    expect(verifyUnsubscribeToken(formTok, secret)).toEqual({ valid: false });
-    expect(verifyFormToken(unsubTok, secret)).toEqual({ valid: false });
-    expect(verifyUnsubscribeToken(unsubTok, secret)).toEqual({
-      valid: true,
-      email: 'trader@example.com',
+  it('preserves consent: true when user opts in and rejects invalid name/email', () => {
+    const optedIn = validateStep1({
+      name: 'Priya',
+      email: 'priya@example.com',
+      consent: true,
+      company: '',
     });
-  });
-});
+    expect(optedIn.valid).toBe(true);
+    expect(optedIn.cleaned.consent).toBe(true);
 
-describe('anti-bot, payload limit, origin, rate limit, and Brevo flows', () => {
-  it('silently ignores honeypot and fast (<2000ms) submissions with ok: true', async () => {
-    const env = makeLiveEnv();
-    const fetchMock = vi.fn<typeof fetch>();
-
-    const honeypotRes = await handleStep1Request(
-      makeJsonRequest('https://candlesandwicks.si/api/early-access', {
-        name: 'Bot',
-        email: 'bot@example.com',
-        consent: true,
-        company: 'Acme Corp',
-        elapsedMs: 5000,
-      }),
-      { env, fetchImpl: fetchMock, rateLimiter: new InMemoryRateLimiter(10, 60_000) }
-    );
-    expect(honeypotRes.status).toBe(200);
-    expect(await honeypotRes.json()).toEqual({ ok: true });
-
-    const fastRes = await handleStep1Request(
-      makeJsonRequest('https://candlesandwicks.si/api/early-access', {
-        name: 'Fast Bot',
-        email: 'fast@example.com',
-        consent: true,
+    expect(
+      validateStep1({
+        name: '   ',
+        email: 'priya@example.com',
+        consent: false,
         company: '',
-        elapsedMs: 900,
-      }),
-      { env, fetchImpl: fetchMock, rateLimiter: new InMemoryRateLimiter(10, 60_000) }
-    );
-    expect(fastRes.status).toBe(200);
-    expect(await fastRes.json()).toEqual({ ok: true });
-    expect(fetchMock).not.toHaveBeenCalled();
+      }).valid
+    ).toBe(false);
+
+    expect(
+      validateStep1({
+        name: 'Aarav',
+        email: 'bad-email',
+        consent: false,
+        company: '',
+      }).valid
+    ).toBe(false);
   });
 
-  it('rejects bodies larger than 10 KB, disallowed Origin headers, and excessive rate limits', async () => {
-    const env = makeLiveEnv();
-    const fetchMock = vi.fn<typeof fetch>();
+  it('validates optional Step 2 fields matching existing UI form', () => {
+    const ok = validateStep2({
+      country: 'India',
+      markets: 'Macro, Equities',
+      whatsapp: '9876543210',
+    });
+    expect(ok.valid).toBe(true);
+    expect(ok.cleaned).toEqual({
+      country: 'India',
+      markets: 'Macro, Equities',
+      whatsappDigits: '9876543210',
+    });
 
-    const oversizedRes = await handleStep1Request(
-      makeJsonRequest('https://candlesandwicks.si/api/early-access', {
-        name: 'Test',
-        email: 'test@example.com',
-        consent: true,
-        padding: 'x'.repeat(11_000),
-      }),
-      { env, fetchImpl: fetchMock, rateLimiter: new InMemoryRateLimiter(10, 60_000) }
-    );
-    expect(oversizedRes.status).toBe(413);
+    expect(
+      validateStep2({
+        country: 'India',
+        markets: 'x'.repeat(121),
+        whatsapp: '',
+      }).valid
+    ).toBe(false);
 
-    const badOriginRes = await handleStep1Request(
-      makeJsonRequest(
-        'https://candlesandwicks.si/api/early-access',
-        { name: 'Test', email: 'test@example.com', consent: true, elapsedMs: 3000 },
-        { Origin: 'https://evil.example' }
-      ),
-      { env, fetchImpl: fetchMock, rateLimiter: new InMemoryRateLimiter(10, 60_000) }
-    );
-    expect(badOriginRes.status).toBe(400);
+    expect(
+      validateStep2({
+        country: 'India',
+        markets: '',
+        whatsapp: '+91-invalid',
+      }).valid
+    ).toBe(false);
+  });
+});
 
-    const tightLimiter = new InMemoryRateLimiter(2, 600_000);
-    const reqFactory = () =>
-      makeJsonRequest(
-        'https://candlesandwicks.si/api/early-access',
-        { name: 'Test', email: 'test@example.com', consent: true, company: 'honeypot', elapsedMs: 3000 },
-        { 'x-forwarded-for': '203.0.113.5' }
+describe('hostname safety & preview mode behavior', () => {
+  it('detects only local hostnames as eligible for preview mode', () => {
+    expect(isLocalHostname('localhost')).toBe(true);
+    expect(isLocalHostname('127.0.0.1')).toBe(true);
+    expect(isLocalHostname('candlesandwicks.si')).toBe(false);
+    expect(isLocalHostname('preview.vercel.app')).toBe(false);
+  });
+
+  it('resolves preview submissions locally without network requests', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      const s1 = await submitStep1(
+        {
+          name: 'Local Tester',
+          email: 'local@example.com',
+          consent: false,
+          consentTextVersion: 'v1-2026-12',
+          ref: '',
+          utm_source: '',
+          utm_medium: '',
+          utm_campaign: '',
+          landingPath: '/waitlist',
+          company: '',
+          elapsedMs: 2500,
+        },
+        'preview'
       );
-    expect((await handleStep1Request(reqFactory(), { env, fetchImpl: fetchMock, rateLimiter: tightLimiter })).status).toBe(200);
-    expect((await handleStep1Request(reqFactory(), { env, fetchImpl: fetchMock, rateLimiter: tightLimiter })).status).toBe(200);
-    const limited = await handleStep1Request(reqFactory(), {
-      env,
-      fetchImpl: fetchMock,
-      rateLimiter: tightLimiter,
-    });
-    expect(limited.status).toBe(429);
+      expect(s1).toEqual({ ok: true, token: 'preview-mock-token' });
+
+      const s2 = await submitStep2(
+        {
+          token: s1.token,
+          country: 'India',
+          experience: '1to3',
+          markets: 'Indices',
+          goal: 'learn',
+          involvement: 'learn',
+          whatsapp: '',
+          whatsappOk: false,
+        },
+        'preview'
+      );
+      expect(s2).toEqual({ ok: true });
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
-  it('upserts contact, sends welcome email once, and does not resend on duplicate signup', async () => {
-    const env = makeLiveEnv();
-    const calls: Array<{ url: string; method: string; body?: unknown }> = [];
-    let welcomeSentAtOnBrevo: string | null = null;
-
-    const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
-      const urlStr = String(url);
-      const method = init?.method ?? 'GET';
-      const parsedBody =
-        typeof init?.body === 'string' ? JSON.parse(init.body) : undefined;
-      calls.push({ url: urlStr, method, body: parsedBody });
-
-      if (method === 'GET' && urlStr.includes('/v3/contacts/')) {
-        if (!welcomeSentAtOnBrevo) {
-          return new Response('', { status: 404 });
-        }
-        return new Response(
-          JSON.stringify({
-            email: 'dup@example.com',
-            attributes: { WELCOME_SENT_AT: welcomeSentAtOnBrevo },
-          }),
-          { status: 200 }
-        );
-      }
-      if (method === 'POST' && urlStr.endsWith('/v3/contacts')) {
-        return new Response(JSON.stringify({ id: 99 }), { status: 201 });
-      }
-      if (method === 'POST' && urlStr.endsWith('/v3/smtp/email')) {
-        return new Response(JSON.stringify({ messageId: '<msg-1>' }), { status: 201 });
-      }
-      if (method === 'PUT' && urlStr.includes('/v3/contacts/')) {
-        if (parsedBody?.attributes?.WELCOME_SENT_AT) {
-          welcomeSentAtOnBrevo = String(parsedBody.attributes.WELCOME_SENT_AT);
-        }
-        return new Response(null, { status: 204 });
-      }
-      return new Response('', { status: 500 });
-    });
-
-    const limiter = new InMemoryRateLimiter(10, 600_000);
-
-    // First signup
-    const first = await handleStep1Request(
-      makeJsonRequest('https://candlesandwicks.si/api/early-access', {
-        name: 'Dup User',
-        email: '  Dup@Example.com ',
-        consent: true,
-        consentTextVersion: 'v1-2026-12',
-        ref: 'x_bio',
-        utm_source: 'x',
-        utm_medium: 'social',
-        utm_campaign: 'beta',
-        landingPath: '/waitlist',
-        company: '',
-        elapsedMs: 4200,
-      }),
-      { env, fetchImpl: fetchMock, rateLimiter: limiter }
-    );
-    expect(first.status).toBe(200);
-    const firstJson = (await first.json()) as { ok: boolean; token: string };
-    expect(firstJson.ok).toBe(true);
-    expect(firstJson.token).toBeTruthy();
-
-    const emailCallsAfterFirst = calls.filter((c) => c.url.endsWith('/v3/smtp/email'));
-    expect(emailCallsAfterFirst).toHaveLength(1);
-    expect(welcomeSentAtOnBrevo).toBeTruthy();
-
-    // Duplicate signup -> no second welcome email!
-    const second = await handleStep1Request(
-      makeJsonRequest('https://candlesandwicks.si/api/early-access', {
-        name: 'Dup User',
-        email: 'dup@example.com',
-        consent: true,
-        consentTextVersion: 'v1-2026-12',
-        company: '',
-        elapsedMs: 4200,
-      }),
-      { env, fetchImpl: fetchMock, rateLimiter: limiter }
-    );
-    expect(second.status).toBe(200);
-    const secondJson = (await second.json()) as { ok: boolean; token: string };
-    expect(secondJson.ok).toBe(true);
-    expect(secondJson.token).toBeTruthy();
-
-    const emailCallsAfterSecond = calls.filter((c) => c.url.endsWith('/v3/smtp/email'));
-    expect(emailCallsAfterSecond).toHaveLength(1);
-
-    // Step 2 update uses uppercase attributes & stores WHATSAPP only with whatsappOk=true
-    const step2Res = await handleStep2Request(
-      makeJsonRequest('https://candlesandwicks.si/api/early-access/profile', {
-        token: secondJson.token,
-        country: 'India',
-        experience: '1to3',
-        markets: 'Commodities, Rates',
-        goal: 'both',
-        involvement: 'share',
-        whatsapp: '+91 9876543210',
-        whatsappOk: true,
-      }),
-      { env, fetchImpl: fetchMock, rateLimiter: limiter }
-    );
-    expect(step2Res.status).toBe(200);
-    expect(await step2Res.json()).toEqual({ ok: true });
-
-    const lastPut = calls.filter((c) => c.method === 'PUT').at(-1);
-    expect(lastPut?.body).toEqual({
-      attributes: {
-        COUNTRY: 'India',
-        EXPERIENCE: '1to3',
-        MARKETS: 'Commodities, Rates',
-        GOAL: 'both',
-        INVOLVEMENT: 'share',
-        WHATSAPP: '+91 9876543210',
-        WHATSAPP_OK: true,
-      },
-    });
+  it('rejects honeypot-filled submissions before network requests', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    try {
+      await expect(
+        submitStep1(
+          {
+            name: 'Bot',
+            email: 'bot@example.com',
+            consent: false,
+            consentTextVersion: 'v1-2026-12',
+            ref: '',
+            utm_source: '',
+            utm_medium: '',
+            utm_campaign: '',
+            landingPath: '/waitlist',
+            company: 'Filled Bot Corp',
+            elapsedMs: 2500,
+          },
+          'live'
+        )
+      ).rejects.toThrow();
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 
-  it('still returns ok and leaves WELCOME_SENT_AT empty if welcome email fails, and logs zero PII', async () => {
-    const env = makeLiveEnv();
-    const putCalls: unknown[] = [];
-
-    const secretName = 'SensitivePersonName';
-    const secretEmail = 'sensitive.person@example.com';
-    const secretPhone = '+91 9988776655';
-
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  it('submits to configured backend endpoint cleanly in live mode and handles failures', async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true, token: 'signed-step2-tok' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: true }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ok: false }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      );
 
     try {
-      const fetchMock = vi.fn<typeof fetch>(async (url, init) => {
-        const urlStr = String(url);
-        const method = init?.method ?? 'GET';
-        if (method === 'GET') return new Response('', { status: 404 });
-        if (method === 'POST' && urlStr.endsWith('/v3/contacts')) {
-          return new Response(JSON.stringify({ id: 55 }), { status: 201 });
-        }
-        if (method === 'POST' && urlStr.endsWith('/v3/smtp/email')) {
-          return new Response(JSON.stringify({ message: 'smtp down' }), { status: 500 });
-        }
-        if (method === 'PUT') {
-          putCalls.push(init?.body);
-          return new Response(null, { status: 204 });
-        }
-        return new Response('', { status: 500 });
-      });
+      const s1 = await submitStep1(
+        {
+          name: 'Aarav',
+          email: 'aarav@example.com',
+          consent: false,
+          consentTextVersion: 'v1-2026-12',
+          ref: 'ig',
+          utm_source: 'instagram',
+          utm_medium: 'bio',
+          utm_campaign: 'launch',
+          landingPath: '/waitlist',
+          company: '',
+          elapsedMs: 3100,
+        },
+        'live'
+      );
+      expect(s1).toEqual({ ok: true, token: 'signed-step2-tok' });
 
-      const limiter = new InMemoryRateLimiter(10, 600_000);
-      const res = await handleStep1Request(
-        makeJsonRequest('https://candlesandwicks.si/api/early-access', {
-          name: secretName,
-          email: secretEmail,
-          consent: true,
+      const s2 = await submitStep2(
+        {
+          token: s1.token,
+          country: 'India',
+          experience: '1to3',
+          markets: 'Commodities',
+          goal: 'both',
+          involvement: 'share',
+          whatsapp: '+91 9876543210',
+          whatsappOk: true,
+        },
+        'live'
+      );
+      expect(s2).toEqual({ ok: true });
+
+      await expect(
+        submitStep1(
+          {
+            name: 'Aarav',
+            email: 'aarav@example.com',
+            consent: false,
+            consentTextVersion: 'v1-2026-12',
+            ref: '',
+            utm_source: '',
+            utm_medium: '',
+            utm_campaign: '',
+            landingPath: '/waitlist',
+            company: '',
+            elapsedMs: 3100,
+          },
+          'live'
+        )
+      ).rejects.toThrow('Something went wrong on our side. Please try again in a moment.');
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+});
+
+describe('Supabase welcome email renderer', () => {
+  it('personalises with first name, escapes HTML, uses exact copy, and matches HTML & plain text', () => {
+    const out = renderWelcomeEmail({
+      firstName: '<img src=x onerror=alert(1)>',
+      siteUrl: 'https://candlesandwicks.si',
+      unsubscribeUrl:
+        'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=abc',
+      cancelWaitlistUrl:
+        'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=cancel-waitlist&token=def',
+    });
+
+    expect(out.subject).toBe(WELCOME_EMAIL_SUBJECT);
+    expect(out.html).not.toContain('<img src=x');
+    expect(out.html).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    expect(out.html).toContain('https://candlesandwicks.si/email-logo.png');
+
+    const decodedHtml = out.html.replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+    expect(decodedHtml).toContain(WELCOME_EMAIL_PREHEADER);
+
+    // No unresolved placeholders or LinkedIn URL; HTML and plain text copy match
+    for (const version of [decodedHtml, out.text]) {
+      expect(version).not.toContain('{{');
+      expect(version).not.toContain('}}');
+      expect(version).not.toContain('linkedin.com');
+      expect(version).not.toContain('founders');
+      expect(version).toContain("You're on the list.");
+      expect(version).toContain(
+        'Thank you for requesting early access to the Candles & Wicks community. Your request is in.'
+      );
+      expect(version).toContain(
+        'With community discussion and opportunities to learn alongside other members.'
+      );
+      expect(version).toContain(
+        "We'll email you when the community opens. Nothing else is needed from you."
+      );
+      expect(version).toContain(
+        "Any additional marketing updates will only be sent if you've explicitly opted in."
+      );
+      expect(version).toContain(WELCOME_SOCIALS.xUrl);
+      expect(version).toContain(WELCOME_SOCIALS.instagramUrl);
+      expect(version).toContain(
+        "A signals group. We don't give trade calls, entry or exit levels, or promised returns."
+      );
+      expect(version).toContain(
+        'Reply to this email with a question about markets you wish someone explained properly. We read the replies.'
+      );
+      expect(version).toContain(ADMISSION_CLARIFICATION);
+      expect(version).toContain('action=unsubscribe');
+      expect(version).toContain('action=cancel-waitlist');
+    }
+  });
+
+  it('falls back to "Hi there," when firstName is empty or whitespace', () => {
+    const out = renderWelcomeEmail({
+      firstName: '   ',
+      unsubscribeUrl: 'https://example.com/unsub',
+      cancelWaitlistUrl: 'https://example.com/cancel',
+    });
+
+    expect(out.text.startsWith('Hi there,')).toBe(true);
+    expect(out.html).toContain('Hi there,');
+  });
+});
+
+describe('Waitlist Edge Function consent, unsubscribe, cancellation, and retry safety', () => {
+  it('stays closed when EARLY_ACCESS_LIVE or LEGAL_REVIEWED is false', async () => {
+    const harness = createInMemoryWaitlistHarness({
+      envOverrides: { EARLY_ACCESS_LIVE: 'false', LEGAL_REVIEWED: 'false' },
+    });
+
+    const statusRes = await harness.invoke(
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=status')
+    );
+    expect(statusRes.status).toBe(200);
+    expect(await statusRes.json()).toEqual({ state: 'closed' });
+
+    const postRes = await harness.invoke(
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Aarav', email: 'aarav@example.com', elapsedMs: 3000 }),
+      })
+    );
+    expect(postRes.status).toBe(404);
+  });
+
+  it('sends one-time transactional email even when marketing_consent is false, omits email from URLs, and deduplicates retries', async () => {
+    const harness = createInMemoryWaitlistHarness();
+
+    const makeRegisterReq = (name: string) =>
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name,
+          email: 'aarav@example.com',
+          consent: false,
           company: '',
           elapsedMs: 3500,
         }),
-        { env, fetchImpl: fetchMock, rateLimiter: limiter }
-      );
+      });
 
-      expect(res.status).toBe(200);
-      const json = (await res.json()) as { ok: boolean; token: string };
-      expect(json.ok).toBe(true);
-      expect(json.token).toBeTruthy();
-      expect(putCalls).toHaveLength(0);
+    const firstRes = await harness.invoke(makeRegisterReq('Aarav'));
+    expect(firstRes.status).toBe(200);
+    const firstJson = (await firstRes.json()) as { ok: boolean; token: string };
+    expect(firstJson.ok).toBe(true);
+    expect(typeof firstJson.token).toBe('string');
 
-      // Step 2 + Unsubscribe PII check as well
-      await handleStep2Request(
-        makeJsonRequest('https://candlesandwicks.si/api/early-access/profile', {
-          token: json.token,
-          whatsapp: secretPhone,
-          whatsappOk: true,
-        }),
-        { env, fetchImpl: fetchMock, rateLimiter: limiter }
-      );
+    expect(harness.rows).toHaveLength(1);
+    expect(harness.rows[0].marketing_consent).toBe(false);
+    expect(harness.rows[0].registration_status).toBe('registered');
+    expect(harness.rows[0].welcome_email_sent_at).not.toBeNull();
+    expect(harness.sentEmails).toHaveLength(1);
 
-      const unsubTok = signUnsubscribeToken(secretEmail, env.FORM_TOKEN_SECRET);
-      const unsubRes = await handleUnsubscribeRequest(
-        new Request(
-          `https://candlesandwicks.si/api/early-access/unsubscribe?token=${encodeURIComponent(unsubTok)}`
-        ),
-        { env, fetchImpl: fetchMock }
-      );
-      expect(unsubRes.status).toBe(200);
+    const sent = harness.sentEmails[0];
+    expect(sent.from).toBe('Candles & Wicks <hello@send.candlesandwicks.si>');
+    expect(sent.reply_to).toBe('contact@candlesandwicks.si');
+    expect(sent.subject).toBe(WELCOME_EMAIL_SUBJECT);
+    expect(sent.text).toContain('Hi Aarav,');
 
-      const allLogged = [
-        ...logSpy.mock.calls,
-        ...warnSpy.mock.calls,
-        ...errSpy.mock.calls,
-      ]
-        .flat()
-        .map((item) => JSON.stringify(item))
-        .join('\n');
+    const headers = sent.headers as Record<string, string>;
+    expect(headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
+    const unsubUrl = headers['List-Unsubscribe'].slice(1, -1);
+    expect(unsubUrl).not.toContain('aarav@example.com');
+    const rawToken = new URL(unsubUrl).searchParams.get('token') ?? '';
+    const decodedPayload = Buffer.from(rawToken.split('.')[0], 'base64url').toString('utf8');
+    expect(decodedPayload).not.toContain('aarav@example.com');
 
-      expect(allLogged).not.toContain(secretName);
-      expect(allLogged).not.toContain(secretEmail);
-      expect(allLogged).not.toContain('9988776655');
-    } finally {
-      logSpy.mockRestore();
-      warnSpy.mockRestore();
-      errSpy.mockRestore();
-    }
+    // Duplicate submission must NOT send a second welcome email
+    const dupRes = await harness.invoke(makeRegisterReq('Aarav Updated'));
+    expect(dupRes.status).toBe(200);
+    expect(harness.sentEmails).toHaveLength(1);
   });
-});
 
-describe('welcome email renderer', () => {
-  it('escapes FIRSTNAME HTML injection and renders required copy and plain text', () => {
-    const rendered = renderWelcomeEmail({
-      firstName: '<script>alert("xss")</script>',
-      baseUrl: 'https://candlesandwicks.si',
-      unsubscribeUrl: 'https://candlesandwicks.si/api/early-access/unsubscribe?token=abc',
-    });
+  it('allows retry when Resend fails transiently without leaving duplicate sends or PII logs', async () => {
+    const harness = createInMemoryWaitlistHarness();
+    harness.setFailNextResend(true);
 
-    expect(rendered.subject).toBe("You're on the early-access list");
-    expect(rendered.htmlContent).not.toContain('<script>');
-    expect(rendered.htmlContent).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt;');
-    expect(rendered.htmlContent).toContain('https://candlesandwicks.si/email-logo.png');
-    expect(rendered.htmlContent).toContain('Unsubscribe here');
-    expect(rendered.textContent).toContain("You're on the early-access list for the Candles & Wicks community.");
-    expect(rendered.textContent).toContain('https://x.com/_candlesandwick');
-    expect(rendered.textContent).toContain('@_candlesandwicks_');
+    const makeReq = () =>
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Priya',
+          email: 'priya@example.com',
+          consent: false,
+          company: '',
+          elapsedMs: 3200,
+        }),
+      });
+
+    const first = await harness.invoke(makeReq());
+    expect(first.status).toBe(200);
+    expect(harness.rows[0].welcome_email_sent_at).toBeNull();
+    expect(harness.rows[0].welcome_email_claimed_at).toBeNull();
+    expect(harness.sentEmails).toHaveLength(0);
+    expect(JSON.stringify(harness.loggedErrors)).not.toContain('priya@example.com');
+    expect(JSON.stringify(harness.loggedErrors)).not.toContain('re_test_secret');
+
+    const retry = await harness.invoke(makeReq());
+    expect(retry.status).toBe(200);
+    expect(harness.sentEmails).toHaveLength(1);
+    expect(harness.rows[0].welcome_email_sent_at).not.toBeNull();
+  });
+
+  it('keeps GET safe, separates marketing unsubscribe from waitlist cancellation, and rejects invalid/expired tokens', async () => {
+    const harness = createInMemoryWaitlistHarness();
+
+    await harness.invoke(
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Meera',
+          email: 'meera@example.com',
+          consent: true,
+          company: '',
+          elapsedMs: 4000,
+        }),
+      })
+    );
+
+    const sentHeaders = harness.sentEmails[0].headers as Record<string, string>;
+    const unsubUrl = sentHeaders['List-Unsubscribe'].slice(1, -1);
+    const cancelMatch = String(harness.sentEmails[0].text).match(
+      /Cancel your waitlist registration:\s*(\S+)/
+    );
+    expect(cancelMatch?.[1]).toBeTruthy();
+    const cancelUrl = cancelMatch![1];
+
+    const updatesBeforeGet = harness.getUpdateCount();
+
+    // 1. GET requests must NOT mutate state (scanner-safe)
+    const unsubGet = await harness.invoke(new Request(unsubUrl, { method: 'GET' }));
+    expect(unsubGet.status).toBe(200);
+    expect(await unsubGet.text()).toContain('method="POST"');
+
+    const cancelGet = await harness.invoke(new Request(cancelUrl, { method: 'GET' }));
+    expect(cancelGet.status).toBe(200);
+    expect(await cancelGet.text()).toContain('Confirm waitlist cancellation');
+
+    expect(harness.getUpdateCount()).toBe(updatesBeforeGet);
+    expect(harness.rows[0].marketing_consent).toBe(true);
+    expect(harness.rows[0].registration_status).toBe('registered');
+
+    // 2. Invalid, tampered, cross-purpose, and expired tokens must be rejected
+    const badRes = await harness.invoke(
+      new Request(
+        'https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=tampered.token',
+        { method: 'POST' }
+      )
+    );
+    expect(badRes.status).toBe(400);
+
+    const wrongPurposeUrl = unsubUrl.replace('action=unsubscribe', 'action=cancel-waitlist');
+    const wrongPurposeRes = await harness.invoke(new Request(wrongPurposeUrl, { method: 'POST' }));
+    expect(wrongPurposeRes.status).toBe(400);
+
+    const expiredToken = await signToken(
+      {
+        purpose: 'unsubscribe_marketing',
+        rid: harness.rows[0].id,
+        exp: 1_000,
+      },
+      harness.envMap.WAITLIST_TOKEN_SECRET
+    );
+    const expiredRes = await harness.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=${encodeURIComponent(expiredToken)}`,
+        { method: 'POST' }
+      )
+    );
+    expect(expiredRes.status).toBe(400);
+
+    const expiredStep2Token = await signToken(
+      {
+        purpose: 'profile',
+        rid: harness.rows[0].id,
+        exp: 1_000,
+      },
+      harness.envMap.WAITLIST_TOKEN_SECRET
+    );
+    const expiredStep2Res = await harness.invoke(
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'profile',
+          token: expiredStep2Token,
+          country: 'India',
+        }),
+      })
+    );
+    expect(expiredStep2Res.status).toBe(400);
+
+    // Confirm valid non-expired token lifetime boundary works until expiry
+    harness.advanceTime(TOKEN_TTL_MS + 1000);
+    // (unsub token uses UNSUB_TOKEN_TTL_MS = 180d, so it is still valid right now)
+    expect(UNSUB_TOKEN_TTL_MS).toBeGreaterThan(TOKEN_TTL_MS);
+
+    // 3. POST RFC 8058 unsubscribe turns off marketing_consent ONLY, keeping registration_status intact
+    const unsubPost = await harness.invoke(
+      new Request(unsubUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'List-Unsubscribe=One-Click',
+      })
+    );
+    expect(unsubPost.status).toBe(200);
+    expect(await unsubPost.json()).toEqual({ ok: true });
+    expect(harness.rows[0].marketing_consent).toBe(false);
+    expect(harness.rows[0].registration_status).toBe('registered');
+
+    // 4. POST cancel-waitlist sets registration_status = 'unsubscribed' and marketing_consent = false
+    const cancelPost = await harness.invoke(new Request(cancelUrl, { method: 'POST' }));
+    expect(cancelPost.status).toBe(200);
+    expect(await cancelPost.json()).toEqual({ ok: true });
+    expect(harness.rows[0].marketing_consent).toBe(false);
+    expect(harness.rows[0].registration_status).toBe('unsubscribed');
   });
 });
