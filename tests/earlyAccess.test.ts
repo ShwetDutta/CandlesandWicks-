@@ -10,6 +10,11 @@ import { buildHrefWithQuery } from '../src/lib/navigation.js';
 import { normalizeRoute } from '../src/lib/routerContext.js';
 import { renderRoute } from '../src/entry-server.js';
 import {
+  communityCopy,
+  earlyAccessCopy,
+  legalCopy,
+} from '../src/content/copy.js';
+import {
   handleWaitlistRequest,
   signToken,
   TOKEN_TTL_MS,
@@ -752,5 +757,20 @@ describe('Waitlist & SPA routing normalization and SSR prerendering', () => {
     expect(html).not.toContain('Page not found');
     expect(html).toContain('Early access opens shortly.');
     expect(html).not.toContain('<input');
+  });
+
+  it('uses unpromised community-discussion wording and accurate waitlist/legal disclosures', () => {
+    expect(communityCopy.subhead).toContain(
+      'With community discussion and opportunities to learn alongside other members.'.replace('With ', 'with ')
+    );
+    expect(communityCopy.subhead).not.toMatch(/direct discussion with the founder/i);
+    expect(earlyAccessCopy.desktopSubhead).toContain(
+      'with community discussion and opportunities to learn alongside other members'
+    );
+    expect(earlyAccessCopy.whatYouGet.join(' ')).not.toMatch(/founder/i);
+    expect(JSON.stringify(legalCopy.privacy)).toContain('Supabase');
+    expect(JSON.stringify(legalCopy.privacy)).toContain('Resend');
+    expect(JSON.stringify(legalCopy.privacy)).toContain('cancelling your waitlist registration');
+    expect(JSON.stringify(legalCopy.terms)).toContain('does not guarantee admission');
   });
 });

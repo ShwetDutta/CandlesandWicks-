@@ -217,7 +217,7 @@ export const communityCopy = {
   eyebrow: 'UPCOMING STRUCTURE',
   heading: 'A community, opening soon.',
   subhead:
-    'A structured learning journey with direct discussion with the founders and other members. Not a signals group.',
+    'A structured learning journey with community discussion and opportunities to learn alongside other members. Not a signals group.',
   previewChip: 'Preview of the structure. Opening soon.',
   illustrativeNote: 'Illustrative preview. Not real messages or members.',
   cta: 'Request early access',
@@ -388,14 +388,14 @@ export const earlyAccessCopy = {
   eyebrow: 'EARLY ACCESS',
   heading: 'Request early access.',
   desktopSubhead:
-    'A structured learning journey in how markets work, with direct discussion with the founders and other members. Opening soon. Tell us where to reach you.',
+    'A structured learning journey in how markets work, with community discussion and opportunities to learn alongside other members. Opening soon. Tell us where to reach you.',
   mobileSubhead: 'Opening soon. Tell us where to reach you.',
   whatYouGetTitle: 'What you get',
   whatYouGet: [
     'A structured path from basics to intermediate market concepts',
     'Macro explained: why markets move, in plain language',
     'Behind the algo: how rule-based approaches are researched and tested',
-    'Direct discussion with the founders and members',
+    'Community discussion and opportunities to learn alongside other members',
   ],
   whatThisIsnt:
     "What this isn't: not a signals group, no trade calls, no promised returns.",
@@ -505,26 +505,27 @@ export const legalCopy = {
       {
         heading: 'How and why we use your information',
         paragraphs: [
-          'We use your information strictly to send your welcome confirmation email, notify you when the Candles & Wicks early-access community opens (if opted in or requested), and tailor educational materials to what members want to learn.',
-          'We do not sell, rent, or trade your personal data. We do not store IP addresses with your contact record.',
+          'We use your information strictly to send your one-time transactional waitlist confirmation email, notify you when early access opens (even if you leave optional marketing updates unchecked), send optional marketing updates only if you explicitly opted in, and tailor educational materials to what members want to learn.',
+          'We do not sell, rent, or trade your personal data. We do not store raw IP addresses with your contact record (temporary salted one-way hashed rate-limit counters are used solely for endpoint abuse protection and expire within 24 hours).',
         ],
       },
       {
-        heading: 'Infrastructure & email delivery (Supabase & Resend)',
+        heading: 'Infrastructure & email delivery (Supabase, Resend & Vercel)',
         paragraphs: [
-          'Waitlist registrations are stored in our Supabase (PostgreSQL) database with Row Level Security enabled, and transactional welcome emails are sent through Resend acting solely as our email service provider on our behalf.',
+          'Our website is hosted on Vercel, waitlist registrations are stored in our Supabase (PostgreSQL) database with Row Level Security enabled, and transactional confirmation emails and any opted-in email communications are delivered through Resend acting solely as service providers on our behalf.',
         ],
       },
       {
         heading: 'How long we keep your data',
         paragraphs: [
-          'We retain your contact details until you unsubscribe or ask us to delete your record.',
+          'We retain your waitlist record until you cancel your waitlist registration or ask us to delete your data (retention periods and regional compliance terms are subject to final legal review).',
         ],
       },
       {
         heading: 'Your choices and rights',
         paragraphs: [
-          'Every email includes an unsubscribe option so you can opt out at any time. You can also request access to, correction of, or deletion of your information by replying to our emails or writing to our reply-to / contact email address. WhatsApp messages are sent only when you separately opt in.',
+          'Marketing updates are optional and off by default. Every confirmation email separates opting out of optional marketing updates (which disables marketing emails while keeping you on the early-access notification list) from cancelling your waitlist registration completely (which marks your registration unsubscribed and turns off all further waitlist and marketing emails).',
+          'You can also request access to, correction of, or deletion of your information by replying to our welcome email or writing to contact@candlesandwicks.si. WhatsApp messages are sent only if you provide a number and separately check the WhatsApp consent box.',
         ],
       },
     ],
@@ -538,6 +539,12 @@ export const legalCopy = {
         heading: 'Educational content only — no advice',
         paragraphs: [
           'All materials, discussions, research notes, examples, and conceptual diagrams provided by Candles & Wicks are for educational and research purposes only. Nothing on this site or in our communications constitutes financial, investment, tax, or legal advice, nor a recommendation to buy or sell any instrument.',
+        ],
+      },
+      {
+        heading: 'Waitlist registration and community admission',
+        paragraphs: [
+          'Joining the waitlist means you will be notified when early access opens and does not guarantee admission to the community. Access to the community may be subject to a separate admission process, eligibility requirements, capacity limits, or paid membership terms communicated at opening.',
         ],
       },
       {
