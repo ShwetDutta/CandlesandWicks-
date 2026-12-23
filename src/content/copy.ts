@@ -65,6 +65,12 @@ export const routeMeta = {
     path: '/waitlist/cancel',
     robots: 'noindex, nofollow',
   },
+  admin: {
+    title: 'Admin Console | Candles & Wicks',
+    description: 'Private waitlist administration console for Candles & Wicks.',
+    path: '/admin',
+    robots: 'noindex, nofollow',
+  },
   privacy: {
     title: 'Privacy Policy | Candles & Wicks',
     description: 'Privacy policy for Candles & Wicks.',

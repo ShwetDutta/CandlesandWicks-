@@ -42,8 +42,23 @@ The `/waitlist` and `/waitlist/thank-you` routes are integrated with **Supabase*
   - `GET ?action=status`: returns `{ state: "live" | "closed" }` (`Cache-Control: no-store`).
   - `POST` (`action: "register"`): validates Step 1 inputs (`marketing_consent` optional, default `false`), rejects bots silently, checks distributed rate limit, upserts duplicate emails cleanly without revealing prior registration state, sends welcome email once via **Resend**, and returns a 30-minute HMAC Step 2 token.
   - `POST` (`action: "profile"`): verifies token signature/expiry and updates optional Step 2 fields.
-  - `GET`/`POST ?action=unsubscribe&token=...`: signed marketing opt-out using opaque registration IDs (`GET` shows confirmation form so link scanners stay read-only; `POST` and RFC 8058 one-click set `marketing_consent = false` only, keeping the registration on the waitlist).
-  - `GET`/`POST ?action=cancel-waitlist&token=...`: separate explicit waitlist cancellation flow (`GET` confirmation form → `POST` sets `marketing_consent = false` and `registration_status = 'unsubscribed'`).
+  - `GET`/`POST ?action=unsubscribe&token=...`: signed marketing opt-out using opaque registration IDs (`GET` redirects `302` to `/waitlist/unsubscribe` so link scanners stay read-only; `POST` and RFC 8058 one-click set `marketing_consent = false` only, keeping the registration on the waitlist).
+  - `GET`/`POST ?action=cancel-waitlist&token=...`: separate explicit waitlist cancellation flow (`GET` redirects `302` to `/waitlist/cancel` → `POST` sets `marketing_consent = false` and `registration_status = 'unsubscribed'`).
+
+## Private Admin Console (`/admin`)
+
+The `/admin` route renders an isolated, code-split operations console backed by Supabase Auth and the dedicated [`supabase/functions/admin/index.ts`](supabase/functions/admin/index.ts) Edge Function:
+
+- **Authentication:** Email/password via Supabase Auth (public registration disabled; optional password reset via `resetPasswordForEmail`).
+- **Server-side Authorization:** Every endpoint validates the Supabase Auth JWT (`getUser`), confirms verified email status, and enforces case-insensitive membership in the `ADMIN_ALLOWED_EMAILS` Edge Function secret. Existing strict RLS policies on `public.waitlist_registrations` remain unchanged.
+- **Capabilities:** Read-only Overview KPIs & trend charts (`7d` / `30d` / `90d` / `all`), paginated server-side Registrations search & multi-filter table, full-schema detail drawer, Analytics & demographic distributions, formula-safe filtered CSV export, and Session Settings.
+
+### Admin Setup Steps (Supabase Dashboard)
+
+1. Under **Authentication → Providers → Email**, keep **Confirm email** enabled and disable open public signups (**Authentication → Sign In / Providers → Allow new users to sign up**).
+2. Create the two authorized accounts under **Authentication → Users → Add user** (Shwet and Madhav) with **Auto Confirm User** checked.
+3. Under **Authentication → URL Configuration → Redirect URLs**, add `https://candlesandwicks.si/admin` for password recovery redirects.
+4. Under **Edge Functions → Secrets**, add `ADMIN_ALLOWED_EMAILS` with the comma-separated lowercase administrator emails (never commit credentials or emails to GitHub).
 
 ### States & Go-Live Switch
 

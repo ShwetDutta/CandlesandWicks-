@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState, useSyncExternalStore } from 'react';
 import { initAnalytics } from './lib/analytics';
 import { initDesktopLenis } from './lib/lenis';
 import { RouterProvider } from './lib/router';
@@ -16,6 +16,11 @@ import { ThankYouPage } from './pages/ThankYouPage';
 import { WaitlistActionPage } from './pages/WaitlistActionPage';
 import { LegalPage } from './pages/LegalPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+
+const AdminPage = lazy(() => import('./pages/AdminPage'));
+const emptySubscribe = () => () => {};
+const getClientTrue = () => true;
+const getServerFalse = () => false;
 
 const RouteView: React.FC = () => {
   const { route } = useRouter();
@@ -52,12 +57,17 @@ const AppShell: React.FC = () => {
   const { route, isTransitioning } = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const isHome = route === '/';
+  const isAdmin = route === '/admin';
+  const isClient = useSyncExternalStore(emptySubscribe, getClientTrue, getServerFalse);
 
   useEffect(() => {
-    initAnalytics();
-  }, []);
+    if (!isAdmin) {
+      initAnalytics();
+    }
+  }, [isAdmin]);
 
   useEffect(() => {
+    if (isAdmin) return;
     let controller: { destroy: () => void } | null = null;
     let active = true;
 
@@ -73,7 +83,18 @@ const AppShell: React.FC = () => {
       active = false;
       controller?.destroy();
     };
-  }, []);
+  }, [isAdmin]);
+
+  if (isAdmin) {
+    if (!isClient) {
+      return <div className="min-h-[100dvh] bg-[var(--bg)]" />;
+    }
+    return (
+      <Suspense fallback={<div className="min-h-[100dvh] bg-[var(--bg)]" aria-busy="true" />}>
+        <AdminPage />
+      </Suspense>
+    );
+  }
 
   return (
     <div className="relative min-h-[100dvh] bg-[var(--bg)] text-[var(--text)]">
