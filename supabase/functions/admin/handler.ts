@@ -410,6 +410,8 @@ function applyRegistrationFilters(
     qBuilder = qBuilder.order('signup_timestamp', { ascending: true });
   } else if (filters.sort === 'name_asc') {
     qBuilder = qBuilder.order('name', { ascending: true });
+  } else if (filters.status === 'unsubscribed') {
+    qBuilder = qBuilder.order('updated_at', { ascending: false });
   } else {
     qBuilder = qBuilder.order('signup_timestamp', { ascending: false });
   }

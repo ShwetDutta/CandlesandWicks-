@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Settings,
   Users,
+  UserX,
   X,
 } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
@@ -29,13 +30,14 @@ import {
   isSupabaseClientConfigured,
 } from '../lib/supabaseClient';
 import { AdminAnalyticsSection } from '../components/admin/AdminAnalyticsSection';
+import { AdminCancellationsSection } from '../components/admin/AdminCancellationsSection';
 import { AdminLoginView } from '../components/admin/AdminLoginView';
 import { AdminOverviewSection } from '../components/admin/AdminOverviewSection';
 import { AdminRegistrationDrawer } from '../components/admin/AdminRegistrationDrawer';
 import { AdminRegistrationsSection } from '../components/admin/AdminRegistrationsSection';
 import { AdminSettingsSection } from '../components/admin/AdminSettingsSection';
 
-type AdminTab = 'overview' | 'registrations' | 'analytics' | 'settings';
+type AdminTab = 'overview' | 'registrations' | 'cancellations' | 'analytics' | 'settings';
 
 const DEFAULT_FILTERS: RegistrationsQueryParams = {
   q: '',
@@ -51,6 +53,11 @@ const DEFAULT_FILTERS: RegistrationsQueryParams = {
   pageSize: 25,
 };
 
+const DEFAULT_CANCEL_FILTERS: RegistrationsQueryParams = {
+  ...DEFAULT_FILTERS,
+  status: 'unsubscribed',
+};
+
 const NAV_ITEMS: Array<{
   id: AdminTab;
   label: string;
@@ -58,6 +65,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'registrations', label: 'Registrations', icon: Users },
+  { id: 'cancellations', label: 'Cancellations', icon: UserX },
   { id: 'analytics', label: 'Analytics', icon: BarChart3 },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
@@ -65,6 +73,7 @@ const NAV_ITEMS: Array<{
 const TAB_TITLES: Record<AdminTab, string> = {
   overview: 'Overview',
   registrations: 'Registrations',
+  cancellations: 'Registered & Cancelled',
   analytics: 'Analytics & Insights',
   settings: 'Settings',
 };
@@ -106,6 +115,19 @@ export const AdminPage: React.FC = () => {
     message: string;
   } | null>(null);
 
+  // Cancellations state (retained records of users who registered and later cancelled)
+  const [cancelSearchInput, setCancelSearchInput] = useState<string>('');
+  const [cancelFilters, setCancelFilters] = useState<RegistrationsQueryParams>(DEFAULT_CANCEL_FILTERS);
+  const [cancelNonce, setCancelNonce] = useState<number>(0);
+  const [cancelData, setCancelData] = useState<RegistrationsResponse | null>(null);
+  const [cancelLoading, setCancelLoading] = useState<boolean>(false);
+  const [cancelError, setCancelError] = useState<string>('');
+  const [exportingCancelCsv, setExportingCancelCsv] = useState<boolean>(false);
+  const [cancelExportFeedback, setCancelExportFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
   // Analytics state
   const [analyticsNonce, setAnalyticsNonce] = useState<number>(0);
   const [analyticsData, setAnalyticsData] = useState<AnalyticsResponse | null>(null);
@@ -123,6 +145,7 @@ export const AdminPage: React.FC = () => {
   const triggerLiveRefresh = useCallback(() => {
     setOverviewNonce((n) => n + 1);
     setRegNonce((n) => n + 1);
+    setCancelNonce((n) => n + 1);
     setAnalyticsNonce((n) => n + 1);
   }, []);
 
@@ -130,6 +153,7 @@ export const AdminPage: React.FC = () => {
     setAuthorizedEmail(null);
     setOverviewData(null);
     setRegData(null);
+    setCancelData(null);
     setAnalyticsData(null);
     setSelectedItem(null);
   }, []);
@@ -251,6 +275,16 @@ export const AdminPage: React.FC = () => {
     }, 300);
     return () => window.clearTimeout(timer);
   }, [searchInput]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setCancelFilters((prev) => {
+        if (prev.q === cancelSearchInput) return prev;
+        return { ...prev, q: cancelSearchInput, page: 1 };
+      });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [cancelSearchInput]);
 
   // Subscribe to private Realtime broadcast channel + focus/visibility & interval reconciliation
   useEffect(() => {
@@ -400,6 +434,47 @@ export const AdminPage: React.FC = () => {
   }, [activeTab, authorizedEmail, accessToken, filters, regNonce, handleSessionRejection]);
 
   useEffect(() => {
+    if (!authorizedEmail || !accessToken || activeTab !== 'cancellations') return;
+    const controller = new AbortController();
+    let cancelled = false;
+
+    Promise.resolve().then(async () => {
+      if (cancelled) return;
+      setCancelLoading(true);
+      setCancelError('');
+      try {
+        const res = await fetchAdminRegistrations(accessToken, cancelFilters, controller.signal);
+        if (!cancelled) {
+          setCancelData(res);
+          setLastSyncedAt(new Date());
+          setSelectedItem((prev) => {
+            if (!prev) return prev;
+            return res.items.find((r) => r.email === prev.email) ?? prev;
+          });
+        }
+      } catch (err) {
+        if (cancelled || controller.signal.aborted) return;
+        if (
+          err instanceof AdminApiError &&
+          (await handleSessionRejection(err.status, err.message))
+        ) {
+          return;
+        }
+        setCancelError(
+          err instanceof Error ? err.message : 'Could not load cancelled registrations.'
+        );
+      } finally {
+        if (!cancelled) setCancelLoading(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [activeTab, authorizedEmail, accessToken, cancelFilters, cancelNonce, handleSessionRejection]);
+
+  useEffect(() => {
     if (!authorizedEmail || !accessToken || activeTab !== 'analytics') return;
     const controller = new AbortController();
     let cancelled = false;
@@ -492,6 +567,53 @@ export const AdminPage: React.FC = () => {
     setFilters(DEFAULT_FILTERS);
     setExportFeedback(null);
   };
+
+  const handleUpdateCancelFilters = (
+    patch: Partial<RegistrationsQueryParams>,
+    resetPage = true
+  ) => {
+    setCancelFilters((prev) => ({
+      ...prev,
+      ...patch,
+      status: 'unsubscribed',
+      page: resetPage ? 1 : (patch.page ?? prev.page),
+    }));
+  };
+
+  const handleExportCancelledCsv = async () => {
+    if (!session?.access_token || exportingCancelCsv) return;
+    setExportingCancelCsv(true);
+    setCancelExportFeedback(null);
+    try {
+      const { filename } = await downloadFilteredRegistrationsCsv(
+        session.access_token,
+        cancelFilters
+      );
+      setCancelExportFeedback({
+        type: 'success',
+        message: `Exported cancelled registrations to ${filename}.`,
+      });
+    } catch (err) {
+      if (
+        err instanceof AdminApiError &&
+        (await handleSessionRejection(err.status, err.message))
+      ) {
+        return;
+      }
+      setCancelExportFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'CSV export failed.',
+      });
+    } finally {
+      setExportingCancelCsv(false);
+    }
+  };
+
+  const cancelledBadgeCount =
+    cancelData?.totalCount ??
+    regData?.cancelledItems?.length ??
+    overviewData?.kpis.cancelledRegistrations ??
+    0;
 
   if (!configured) {
     return (
@@ -587,18 +709,25 @@ export const AdminPage: React.FC = () => {
                   key={item.id}
                   type="button"
                   onClick={() => setActiveTab(item.id)}
-                  className={`flex w-full min-h-[44px] items-center gap-3 rounded-[6px] px-3 text-[0.9375rem] transition-colors cursor-pointer ${
+                  className={`flex w-full min-h-[44px] items-center justify-between gap-2 rounded-[6px] px-3 text-[0.9375rem] transition-colors cursor-pointer ${
                     active
                       ? 'bg-[var(--surface)] text-[var(--text)] border border-[var(--line-strong)]'
                       : 'text-[var(--text-muted)] hover:bg-[var(--surface)]/50 hover:text-[var(--text)] border border-transparent'
                   }`}
                 >
-                  <Icon
-                    className={`h-4 w-4 ${
-                      active ? 'text-[var(--emerald-bright)]' : 'text-[var(--silver-3)]'
-                    }`}
-                  />
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-3">
+                    <Icon
+                      className={`h-4 w-4 ${
+                        active ? 'text-[var(--emerald-bright)]' : 'text-[var(--silver-3)]'
+                      }`}
+                    />
+                    <span>{item.label}</span>
+                  </span>
+                  {item.id === 'cancellations' && cancelledBadgeCount > 0 ? (
+                    <span className="rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] px-2 py-0.5 font-mono text-[10px] text-[var(--silver-2)] tabular-nums">
+                      {cancelledBadgeCount}
+                    </span>
+                  ) : null}
                 </button>
               );
             })}
@@ -746,7 +875,9 @@ export const AdminPage: React.FC = () => {
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${
-                    overviewLoading || regLoading || analyticsLoading ? 'animate-spin' : ''
+                    overviewLoading || regLoading || cancelLoading || analyticsLoading
+                      ? 'animate-spin'
+                      : ''
                   }`}
                 />
               </button>
@@ -788,6 +919,23 @@ export const AdminPage: React.FC = () => {
               onExportCsv={handleExportCsv}
               exportingCsv={exportingCsv}
               exportFeedback={exportFeedback}
+            />
+          )}
+
+          {activeTab === 'cancellations' && (
+            <AdminCancellationsSection
+              searchInput={cancelSearchInput}
+              onSearchInputChange={setCancelSearchInput}
+              filters={cancelFilters}
+              onUpdateFilters={handleUpdateCancelFilters}
+              data={cancelData}
+              loading={cancelLoading}
+              error={cancelError}
+              onRetry={() => setCancelNonce((n) => n + 1)}
+              onSelectRegistration={setSelectedItem}
+              onExportCsv={handleExportCancelledCsv}
+              exportingCsv={exportingCancelCsv}
+              exportFeedback={cancelExportFeedback}
             />
           )}
 
