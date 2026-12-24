@@ -59,21 +59,21 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
   }
 
   const kpis = data?.kpis;
-  const totalRegs = kpis?.totalRegistrations ?? 0;
+  const activeRegs = kpis?.activeRegistrations ?? kpis?.totalRegistrations ?? 0;
   const cancelledRegs = kpis?.cancelledRegistrations ?? 0;
-  const activeRegs = kpis?.activeRegistrations ?? Math.max(0, totalRegs - cancelledRegs);
+  const totalEver = activeRegs + cancelledRegs;
   const kpiCards = [
-    { label: 'Active waitlist', value: activeRegs },
-    { label: 'Total signups', value: totalRegs },
-    { label: 'Cancelled', value: cancelledRegs },
+    { label: 'Active registrations', value: activeRegs },
+    { label: 'Cancelled registrations', value: cancelledRegs },
     { label: 'Marketing update opt-ins', value: kpis?.marketingOptIns ?? 0 },
-    { label: 'Registrations today', value: kpis?.today ?? 0 },
-    { label: 'Registrations this week', value: kpis?.thisWeek ?? 0 },
-    { label: 'Registrations this month', value: kpis?.thisMonth ?? 0 },
     {
       label: 'Marketing update opt-in rate',
       value: `${kpis?.marketingOptInPercentage ?? 0}%`,
     },
+    { label: 'Registrations today', value: kpis?.today ?? 0 },
+    { label: 'Registrations this week', value: kpis?.thisWeek ?? 0 },
+    { label: 'Registrations this month', value: kpis?.thisMonth ?? 0 },
+    { label: 'All-time signups', value: totalEver },
   ];
   const cancellations = data?.cancellations ?? [];
 
@@ -206,7 +206,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="type-label text-[var(--silver-2)]">WAITLIST CANCELLATIONS</p>
-            <h2 className="mt-1 type-h2 text-[var(--text)]">Who cancelled</h2>
+            <h2 className="mt-1 type-h2 text-[var(--text)]">Registered &amp; then cancelled</h2>
           </div>
         </div>
 
@@ -229,10 +229,11 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
               >
                 <div className="min-w-0">
                   <p className="text-[0.95rem] font-medium text-[var(--text)] truncate">
-                    {item.name} cancelled waitlist registration
+                    {item.name} — {item.email}
                   </p>
                   <p className="font-mono text-[0.78rem] text-[var(--text-muted)] truncate">
-                    {item.email} · {item.country || 'Country n/a'}
+                    Registered {formatDateTime(item.signup_timestamp)} → Cancelled{' '}
+                    {formatDateTime(item.updated_at)}
                   </p>
                 </div>
 
@@ -242,10 +243,7 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                       item.registration_status
                     )}`}
                   >
-                    {formatRegistrationStatus(item.registration_status)}
-                  </span>
-                  <span className="font-mono text-[11px] text-[var(--text-dim)] tabular-nums">
-                    {formatDateTime(item.updated_at)}
+                    Registered → Cancelled
                   </span>
                 </div>
               </button>

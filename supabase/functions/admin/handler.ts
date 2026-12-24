@@ -400,7 +400,9 @@ function applyRegistrationFilters(
     qBuilder = qBuilder.eq('marketing_consent', false);
   }
 
-  if (filters.status !== 'all') {
+  if (filters.status === 'all') {
+    qBuilder = qBuilder.neq('registration_status', 'unsubscribed');
+  } else {
     qBuilder = qBuilder.eq('registration_status', filters.status);
   }
 
@@ -601,10 +603,16 @@ function computeSummaryStats(
   let thisWeek = 0;
   let thisMonth = 0;
   let marketingOptIns = 0;
+  let activeRegistrations = 0;
   let cancelledRegistrations = 0;
   const dayCounts = new Map<string, number>();
 
   for (const r of rows) {
+    if (r.registration_status === 'unsubscribed') {
+      cancelledRegistrations += 1;
+      continue;
+    }
+    activeRegistrations += 1;
     const ts = Date.parse(r.signup_timestamp);
     if (!Number.isNaN(ts)) {
       if (ts >= dayStart) today += 1;
@@ -614,14 +622,12 @@ function computeSummaryStats(
       dayCounts.set(dayKey, (dayCounts.get(dayKey) ?? 0) + 1);
     }
     if (r.marketing_consent) marketingOptIns += 1;
-    if (r.registration_status === 'unsubscribed') cancelledRegistrations += 1;
   }
 
-  const totalRegistrations = rows.length;
-  const activeRegistrations = Math.max(0, totalRegistrations - cancelledRegistrations);
+  const totalRegistrations = activeRegistrations;
   const marketingOptInPercentage =
-    totalRegistrations > 0
-      ? Math.round((marketingOptIns / totalRegistrations) * 1000) / 10
+    activeRegistrations > 0
+      ? Math.round((marketingOptIns / activeRegistrations) * 1000) / 10
       : 0;
 
   return {
@@ -972,6 +978,7 @@ export async function handleAdminRequest(
     const { data: recentData, error: recentErr } = await supabaseAdmin
       .from('waitlist_registrations')
       .select('*')
+      .neq('registration_status', 'unsubscribed')
       .order('signup_timestamp', { ascending: false })
       .range(0, 7);
 
@@ -1048,12 +1055,34 @@ export async function handleAdminRequest(
       }
     }
 
+    let cancelledItems: ReturnType<typeof sanitizeRegistrationView>[] = [];
+    if (filters.status === 'all') {
+      const cancelledFilters: SanitizedRegistrationFilters = {
+        ...filters,
+        status: 'unsubscribed',
+        page: 1,
+        pageSize: 50,
+      };
+      const { rows: cancelledRows, error: cancelledListErr } = await fetchAllBatched(() =>
+        applyRegistrationFilters(
+          supabaseAdmin.from('waitlist_registrations').select('*'),
+          cancelledFilters
+        )
+      );
+      if (!cancelledListErr) {
+        cancelledItems = cancelledRows
+          .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+          .map(sanitizeRegistrationView);
+      }
+    }
+
     const totalCount = typeof count === 'number' ? count : (data ?? []).length;
     const totalPages = Math.max(1, Math.ceil(totalCount / filters.pageSize));
 
     return json(req, getEnv, {
       ok: true,
       items: (data ?? []).map(sanitizeRegistrationView),
+      cancelledItems,
       totalCount,
       page: filters.page,
       pageSize: filters.pageSize,
@@ -1065,12 +1094,13 @@ export async function handleAdminRequest(
     });
   }
 
-  // 4. Analytics & insights distributions
+  // 4. Analytics & insights distributions (active registrations only)
   if (action === 'analytics') {
     const { rows, error } = await fetchAllBatched(() =>
       supabaseAdmin
         .from('waitlist_registrations')
-        .select('signup_timestamp, marketing_consent, country, experience, markets, signup_source, utm_source')
+        .select('signup_timestamp, marketing_consent, registration_status, country, experience, markets, signup_source, utm_source')
+        .neq('registration_status', 'unsubscribed')
         .order('signup_timestamp', { ascending: false })
     );
 

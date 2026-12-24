@@ -63,6 +63,7 @@ export const AdminRegistrationsSection: React.FC<AdminRegistrationsSectionProps>
   const countries = data?.filterOptions.countries ?? [];
   const markets = data?.filterOptions.markets ?? [];
   const items = data?.items ?? [];
+  const cancelledItems = data?.cancelledItems ?? [];
   const totalCount = data?.totalCount ?? 0;
   const totalPages = data?.totalPages ?? 1;
 
@@ -260,8 +261,12 @@ export const AdminRegistrationsSection: React.FC<AdminRegistrationsSectionProps>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
           <p className="font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
-            Showing <strong className="text-[var(--text)]">{totalCount}</strong> matching record
+            Showing <strong className="text-[var(--text)]">{totalCount}</strong>{' '}
+            {filters.status === 'all' ? 'active ' : ''}matching record
             {totalCount === 1 ? '' : 's'}
+            {filters.status === 'all' && cancelledItems.length > 0
+              ? ` · ${cancelledItems.length} registered & then cancelled below`
+              : ''}
           </p>
 
           {hasActiveFilters ? (
@@ -298,9 +303,13 @@ export const AdminRegistrationsSection: React.FC<AdminRegistrationsSectionProps>
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-10 text-center space-y-3">
-          <p className="type-h3 text-[var(--text)]">No matching registrations</p>
+          <p className="type-h3 text-[var(--text)]">
+            {filters.status === 'all' ? 'No active registrations' : 'No matching registrations'}
+          </p>
           <p className="type-small text-[var(--text-muted)]">
-            Try clearing one or more filters or broadening your search query.
+            {filters.status === 'all' && cancelledItems.length > 0
+              ? 'Any cancelled registrations are listed in the Registered & then cancelled section below.'
+              : 'Try clearing one or more filters or broadening your search query.'}
           </p>
           {hasActiveFilters ? (
             <button
@@ -493,6 +502,57 @@ export const AdminRegistrationsSection: React.FC<AdminRegistrationsSectionProps>
           </div>
         </>
       )}
+
+      {/* Separate Registered & then cancelled section */}
+      {filters.status === 'all' && cancelledItems.length > 0 ? (
+        <section
+          aria-labelledby="registered-then-cancelled-heading"
+          className="rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6 space-y-4"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="type-label text-[var(--silver-2)]">WAITLIST CANCELLATIONS</p>
+              <h2 id="registered-then-cancelled-heading" className="mt-1 type-h2 text-[var(--text)]">
+                Registered &amp; then cancelled
+              </h2>
+            </div>
+            <span className="font-mono text-[12px] text-[var(--text-muted)] tabular-nums">
+              {cancelledItems.length} record{cancelledItems.length === 1 ? '' : 's'}
+            </span>
+          </div>
+
+          <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+            {cancelledItems.map((item) => (
+              <button
+                key={`cancelled-row-${item.email}`}
+                type="button"
+                onClick={() => onSelectRegistration(item)}
+                className="w-full py-3.5 text-left flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between hover:bg-[var(--bg-raised)]/70 px-2 rounded transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-[0.95rem] font-medium text-[var(--text)] truncate">
+                    {item.name} · <span className="font-mono text-[0.82rem] text-[var(--text-muted)]">{item.email}</span>
+                  </p>
+                  <p className="mt-0.5 font-mono text-[0.76rem] text-[var(--text-dim)] truncate">
+                    Registered {formatDateTime(item.signup_timestamp)} → Cancelled{' '}
+                    {formatDateTime(item.updated_at)}
+                    {item.country ? ` · ${item.country}` : ''}
+                    {item.markets ? ` · ${item.markets}` : ''}
+                  </p>
+                </div>
+
+                <span
+                  className={`shrink-0 inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] ${getStatusBadgeClasses(
+                    item.registration_status
+                  )}`}
+                >
+                  Registered → Cancelled
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 };

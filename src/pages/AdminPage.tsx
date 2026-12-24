@@ -325,7 +325,11 @@ export const AdminPage: React.FC = () => {
           setLastSyncedAt(new Date());
           setSelectedItem((prev) => {
             if (!prev) return prev;
-            return res.recent.find((r) => r.email === prev.email) ?? prev;
+            return (
+              res.recent.find((r) => r.email === prev.email) ??
+              res.cancellations?.find((r) => r.email === prev.email) ??
+              prev
+            );
           });
         }
       } catch (err) {
@@ -366,7 +370,11 @@ export const AdminPage: React.FC = () => {
           setLastSyncedAt(new Date());
           setSelectedItem((prev) => {
             if (!prev) return prev;
-            return res.items.find((r) => r.email === prev.email) ?? prev;
+            return (
+              res.items.find((r) => r.email === prev.email) ??
+              res.cancelledItems?.find((r) => r.email === prev.email) ??
+              prev
+            );
           });
         }
       } catch (err) {

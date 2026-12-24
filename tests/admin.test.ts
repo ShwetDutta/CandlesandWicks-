@@ -404,7 +404,7 @@ describe('Admin overview KPIs, filtering, pagination, analytics, and CSV export'
     expect(body.recent[0].id).toBeUndefined();
   });
 
-  it('reports cancelled registrants in overview cancellations feed', async () => {
+  it('decreases active registration counts and separates cancelled registrants into cancelledItems and overview cancellations', async () => {
     const cancelledRow = makeSampleRow(9, {
       name: 'Cancelled User',
       email: 'cancelled@example.com',
@@ -415,13 +415,32 @@ describe('Admin overview KPIs, filtering, pagination, analytics, and CSV export'
     const res = await harness.invoke('?action=overview&range=7d&tzOffset=0', 'valid-admin-jwt');
     expect(res.status).toBe(200);
     const body = (await res.json()) as {
-      kpis: { cancelledRegistrations: number; activeRegistrations: number };
+      kpis: {
+        totalRegistrations: number;
+        cancelledRegistrations: number;
+        activeRegistrations: number;
+      };
+      recent: unknown[];
       cancellations: Array<{ name: string; email: string }>;
     };
+    expect(body.kpis.totalRegistrations).toBe(0);
     expect(body.kpis.cancelledRegistrations).toBe(1);
     expect(body.kpis.activeRegistrations).toBe(0);
+    expect(body.recent).toHaveLength(0);
     expect(body.cancellations).toHaveLength(1);
     expect(body.cancellations[0].name).toBe('Cancelled User');
+
+    const regRes = await harness.invoke('?action=registrations&page=1&pageSize=25', 'valid-admin-jwt');
+    expect(regRes.status).toBe(200);
+    const regBody = (await regRes.json()) as {
+      items: unknown[];
+      cancelledItems: Array<{ name: string }>;
+      totalCount: number;
+    };
+    expect(regBody.items).toHaveLength(0);
+    expect(regBody.totalCount).toBe(0);
+    expect(regBody.cancelledItems).toHaveLength(1);
+    expect(regBody.cancelledItems[0].name).toBe('Cancelled User');
   });
 
   it('supports combined search, filters, sorting, and multi-page server-side pagination', async () => {

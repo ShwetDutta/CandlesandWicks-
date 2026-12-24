@@ -77,6 +77,7 @@ export interface RegistrationsQueryParams {
 export interface RegistrationsResponse {
   ok: true;
   items: AdminRegistrationItem[];
+  cancelledItems?: AdminRegistrationItem[];
   totalCount: number;
   page: number;
   pageSize: 10 | 25 | 50;
