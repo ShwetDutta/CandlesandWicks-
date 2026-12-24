@@ -41,12 +41,19 @@ export interface WaitlistDbClient {
   rpc(fn: string, params: Record<string, unknown>): Promise<QueryResult<boolean>>;
 }
 
+export type WaitlistRealtimeAction =
+  | 'register'
+  | 'profile'
+  | 'unsubscribe'
+  | 'cancel-waitlist';
+
 export interface WaitlistHandlerDeps {
   createDbClient: (supabaseUrl: string, serviceKey: string) => WaitlistDbClient;
   getEnv: (name: string) => string | undefined;
   fetchFn?: typeof fetch;
   nowFn?: () => number;
   logError?: (event: string, meta?: Record<string, unknown>) => void;
+  broadcastUpdate?: (action: WaitlistRealtimeAction) => Promise<void>;
 }
 
 export function buildCorsHeaders(
@@ -345,7 +352,23 @@ export async function handleWaitlistRequest(
   req: Request,
   deps: WaitlistHandlerDeps
 ): Promise<Response> {
-  const { createDbClient, getEnv, fetchFn = fetch, nowFn = Date.now, logError = console.error } = deps;
+  const {
+    createDbClient,
+    getEnv,
+    fetchFn = fetch,
+    nowFn = Date.now,
+    logError = console.error,
+    broadcastUpdate,
+  } = deps;
+
+  const notifyRealtime = async (action: WaitlistRealtimeAction) => {
+    if (!broadcastUpdate) return;
+    try {
+      await broadcastUpdate(action);
+    } catch {
+      // Non-fatal: never fail user request if Realtime broadcast fails
+    }
+  };
 
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: buildCorsHeaders(req, getEnv) });
@@ -432,6 +455,8 @@ export async function handleWaitlistRequest(
       return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
     }
 
+    await notifyRealtime('unsubscribe');
+
     const isRfcOneClick = postBody.includes('List-Unsubscribe=One-Click');
     if (isRfcOneClick || !prefersHtml(req)) {
       return json(req, getEnv, { ok: true }, 200);
@@ -497,6 +522,8 @@ export async function handleWaitlistRequest(
       logError('waitlist_cancel_failed', { code: error.code });
       return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
     }
+
+    await notifyRealtime('cancel-waitlist');
 
     if (!prefersHtml(req)) {
       return json(req, getEnv, { ok: true }, 200);
@@ -658,6 +685,8 @@ export async function handleWaitlistRequest(
       logError('waitlist_profile_update_failed', { code: updateErr.code });
       return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
     }
+
+    await notifyRealtime('profile');
 
     return json(req, getEnv, { ok: true }, 200);
   }
@@ -891,6 +920,8 @@ export async function handleWaitlistRequest(
       }
     }
   }
+
+  await notifyRealtime('register');
 
   const profileToken = await signToken(
     { purpose: 'profile', rid: registrationId, exp: nowMs + TOKEN_TTL_MS },

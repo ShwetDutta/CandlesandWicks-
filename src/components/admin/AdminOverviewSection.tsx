@@ -64,9 +64,9 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
     { label: 'Registrations today', value: kpis?.today ?? 0 },
     { label: 'Registrations this week', value: kpis?.thisWeek ?? 0 },
     { label: 'Registrations this month', value: kpis?.thisMonth ?? 0 },
-    { label: 'Marketing opt-ins', value: kpis?.marketingOptIns ?? 0 },
+    { label: 'Marketing update opt-ins', value: kpis?.marketingOptIns ?? 0 },
     {
-      label: 'Marketing opt-in rate',
+      label: 'Marketing update opt-in rate',
       value: `${kpis?.marketingOptInPercentage ?? 0}%`,
     },
   ];

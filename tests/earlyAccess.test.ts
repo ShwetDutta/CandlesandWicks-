@@ -174,6 +174,7 @@ function createInMemoryWaitlistHarness(options?: {
   };
 
   const sentEmails: Array<Record<string, unknown>> = [];
+  const broadcastActions: string[] = [];
   const loggedErrors: Array<{ event: string; meta?: Record<string, unknown> }> = [];
   let failNextResend = false;
 
@@ -196,12 +197,16 @@ function createInMemoryWaitlistHarness(options?: {
       logError: (event, meta) => {
         loggedErrors.push({ event, meta });
       },
+      broadcastUpdate: async (action) => {
+        broadcastActions.push(action);
+      },
     });
   }
 
   return {
     rows,
     sentEmails,
+    broadcastActions,
     loggedErrors,
     getUpdateCount: () => updateCount,
     advanceTime: (ms: number) => {
@@ -888,5 +893,65 @@ describe('Waitlist & SPA routing normalization and SSR prerendering', () => {
     expect(foundersCopy.sharedExperienceLine).toBe(
       '7+ years in forex. 5 years studying fundamentals and macro.'
     );
+  });
+
+  it('emits realtime broadcast actions on register, profile, unsubscribe, and cancel-waitlist', async () => {
+    const h = createInMemoryWaitlistHarness();
+    const res1 = await h.invoke(
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Realtime Tester',
+          email: 'rt@example.com',
+          consent: true,
+          elapsedMs: 3000,
+        }),
+      })
+    );
+    expect(res1.status).toBe(200);
+    const { token } = (await res1.json()) as { ok: boolean; token: string };
+
+    await h.invoke(
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'profile',
+          token,
+          country: 'India',
+          experience: '1to3',
+          markets: 'Macro',
+          goal: 'learn',
+          involvement: 'learn',
+        }),
+      })
+    );
+
+    const rid = h.rows[0].id;
+    const secret = h.envMap.WAITLIST_TOKEN_SECRET;
+    const unsubToken = await signToken(
+      { purpose: 'unsubscribe_marketing', rid, exp: Date.now() + UNSUB_TOKEN_TTL_MS },
+      secret
+    );
+    const cancelToken = await signToken(
+      { purpose: 'cancel_waitlist', rid, exp: Date.now() + UNSUB_TOKEN_TTL_MS },
+      secret
+    );
+
+    await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=${encodeURIComponent(unsubToken)}`,
+        { method: 'POST' }
+      )
+    );
+    await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=cancel-waitlist&token=${encodeURIComponent(cancelToken)}`,
+        { method: 'POST' }
+      )
+    );
+
+    expect(h.broadcastActions).toEqual(['register', 'profile', 'unsubscribe', 'cancel-waitlist']);
   });
 });

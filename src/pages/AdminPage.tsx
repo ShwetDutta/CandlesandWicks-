@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  RefreshCw,
   Settings,
   Users,
   X,
@@ -113,9 +114,17 @@ export const AdminPage: React.FC = () => {
 
   // Detail drawer
   const [selectedItem, setSelectedItem] = useState<AdminRegistrationItem | null>(null);
+  const [realtimeStatus, setRealtimeStatus] = useState<'live' | 'syncing'>('syncing');
+  const [lastSyncedAt, setLastSyncedAt] = useState<Date | null>(null);
 
   const authCheckSeq = useRef(0);
   const accessToken = session?.access_token ?? '';
+
+  const triggerLiveRefresh = useCallback(() => {
+    setOverviewNonce((n) => n + 1);
+    setRegNonce((n) => n + 1);
+    setAnalyticsNonce((n) => n + 1);
+  }, []);
 
   const clearDashboardMemory = useCallback(() => {
     setAuthorizedEmail(null);
@@ -243,6 +252,63 @@ export const AdminPage: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [searchInput]);
 
+  // Subscribe to private Realtime broadcast channel + focus/visibility & interval reconciliation
+  useEffect(() => {
+    if (!configured || !authorizedEmail || !accessToken) return;
+
+    const supabase = getSupabaseBrowserClient();
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    Promise.resolve().then(async () => {
+      try {
+        await supabase.realtime.setAuth(accessToken);
+        if (cancelled) return;
+
+        channel = supabase
+          .channel('waitlist-admin-events', {
+            config: { private: true },
+          })
+          .on('broadcast', { event: 'waitlist_updated' }, () => {
+            if (!cancelled) {
+              triggerLiveRefresh();
+            }
+          })
+          .subscribe((status) => {
+            if (cancelled) return;
+            setRealtimeStatus(status === 'SUBSCRIBED' ? 'live' : 'syncing');
+          });
+      } catch {
+        if (!cancelled) setRealtimeStatus('syncing');
+      }
+    });
+
+    const handleVisibleOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        triggerLiveRefresh();
+      }
+    };
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        triggerLiveRefresh();
+      }
+    }, 15_000);
+
+    document.addEventListener('visibilitychange', handleVisibleOrFocus);
+    window.addEventListener('focus', handleVisibleOrFocus);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibleOrFocus);
+      window.removeEventListener('focus', handleVisibleOrFocus);
+      if (channel) {
+        void supabase.removeChannel(channel);
+      }
+    };
+  }, [configured, authorizedEmail, accessToken, triggerLiveRefresh]);
+
   useEffect(() => {
     if (!authorizedEmail || !accessToken || activeTab !== 'overview') return;
     const controller = new AbortController();
@@ -254,7 +320,14 @@ export const AdminPage: React.FC = () => {
       setOverviewError('');
       try {
         const res = await fetchAdminOverview(accessToken, overviewRange, controller.signal);
-        if (!cancelled) setOverviewData(res);
+        if (!cancelled) {
+          setOverviewData(res);
+          setLastSyncedAt(new Date());
+          setSelectedItem((prev) => {
+            if (!prev) return prev;
+            return res.recent.find((r) => r.email === prev.email) ?? prev;
+          });
+        }
       } catch (err) {
         if (cancelled || controller.signal.aborted) return;
         if (
@@ -288,7 +361,14 @@ export const AdminPage: React.FC = () => {
       setRegError('');
       try {
         const res = await fetchAdminRegistrations(accessToken, filters, controller.signal);
-        if (!cancelled) setRegData(res);
+        if (!cancelled) {
+          setRegData(res);
+          setLastSyncedAt(new Date());
+          setSelectedItem((prev) => {
+            if (!prev) return prev;
+            return res.items.find((r) => r.email === prev.email) ?? prev;
+          });
+        }
       } catch (err) {
         if (cancelled || controller.signal.aborted) return;
         if (
@@ -322,7 +402,10 @@ export const AdminPage: React.FC = () => {
       setAnalyticsError('');
       try {
         const res = await fetchAdminAnalytics(accessToken, controller.signal);
-        if (!cancelled) setAnalyticsData(res);
+        if (!cancelled) {
+          setAnalyticsData(res);
+          setLastSyncedAt(new Date());
+        }
       } catch (err) {
         if (cancelled || controller.signal.aborted) return;
         if (
@@ -627,8 +710,40 @@ export const AdminPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="hidden sm:flex items-center gap-3">
-              <span className="inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[12px] text-[var(--silver-2)]">
+            <div className="flex items-center gap-2.5">
+              <span
+                title={
+                  lastSyncedAt
+                    ? `Last updated ${lastSyncedAt.toLocaleTimeString('en-IN')}`
+                    : 'Realtime synchronization active'
+                }
+                className="inline-flex items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em] text-[var(--silver-2)]"
+              >
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    realtimeStatus === 'live'
+                      ? 'bg-[var(--emerald-bright)] animate-pulse'
+                      : 'bg-[var(--silver-3)]'
+                  }`}
+                />
+                <span>{realtimeStatus === 'live' ? 'Live' : 'Sync'}</span>
+              </span>
+
+              <button
+                type="button"
+                onClick={triggerLiveRefresh}
+                aria-label="Refresh dashboard data"
+                title="Refresh now"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--surface)] text-[var(--silver-2)] transition-colors hover:border-[var(--emerald-bright)]/50 hover:text-[var(--text)] cursor-pointer"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${
+                    overviewLoading || regLoading || analyticsLoading ? 'animate-spin' : ''
+                  }`}
+                />
+              </button>
+
+              <span className="hidden sm:inline-flex items-center gap-2 rounded-full border border-[var(--line)] bg-[var(--surface)] px-3.5 py-1.5 font-mono text-[12px] text-[var(--silver-2)]">
                 <span className="h-2 w-2 rounded-full bg-[var(--emerald-bright)]" />
                 {authorizedEmail}
               </span>
