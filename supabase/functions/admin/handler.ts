@@ -1,8 +1,24 @@
 export const RATE_LIMIT_ADMIN_MAX = 120;
 export const RATE_LIMIT_ANON_MAX = 40;
+export const RATE_LIMIT_SIGNUP_MAX = 10;
 export const RATE_LIMIT_WINDOW_SEC = 600;
 export const SITE_ORIGIN = 'https://candlesandwicks.si';
 export const GENERIC_ERROR = 'Unable to complete this request right now. Please try again.';
+
+const WEAK_ADMIN_PASSWORDS = new Set([
+  'admin123',
+  'admin1234',
+  'admin12345',
+  'admin123456',
+  'administrator',
+  'password123',
+  'password1234',
+  'candles123',
+  '1234567890',
+  '123456789012',
+  'qwerty12345',
+  'qwertyuiop',
+]);
 
 export const ALLOWED_PAGE_SIZES = new Set([10, 25, 50]);
 export const ALLOWED_EXPERIENCES = new Set(['all', 'none', 'lt1', '1to3', '3plus', 'unspecified']);
@@ -79,12 +95,22 @@ export interface AdminDbClient {
       data: { user: AdminUserAuth | null };
       error: { message?: string } | null;
     }>;
+    admin?: {
+      createUser(attrs: {
+        email: string;
+        password: string;
+        email_confirm: boolean;
+      }): Promise<{
+        data: { user: AdminUserAuth | null };
+        error: { message?: string; status?: number; code?: string } | null;
+      }>;
+    };
   };
   from(table: 'waitlist_registrations'): AdminDbQueryBuilder;
   rpc(
     fn: string,
     params: Record<string, unknown>
-  ): Promise<{ data: boolean | null; error: { code?: string } | null }>;
+  ): Promise<{ data: unknown; error: { code?: string; message?: string } | null }>;
 }
 
 export interface AdminHandlerDeps {
@@ -128,7 +154,7 @@ export function buildCorsHeaders(
   return {
     'Access-Control-Allow-Origin': allowOrigin,
     'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     Vary: 'Origin',
   };
 }
@@ -639,6 +665,165 @@ function buildDailySeries(
   return out;
 }
 
+async function isAllowedAdminInDbOrEnv(
+  email: string | undefined,
+  envAllowlist: Set<string>,
+  supabaseAdmin: AdminDbClient
+): Promise<boolean> {
+  if (!email) return false;
+  if (isAuthorizedAdminEmail(email, envAllowlist)) return true;
+
+  const { data, error } = await supabaseAdmin.rpc('is_allowed_admin_email', {
+    p_email: email.trim().toLowerCase(),
+  });
+  return !error && data === true;
+}
+
+export function validateAdminSignupPassword(password: string, email: string): string | null {
+  if (typeof password !== 'string' || password.length < 10 || password.length > 128) {
+    return 'Password must be between 10 and 128 characters.';
+  }
+  const lower = password.trim().toLowerCase();
+  if (WEAK_ADMIN_PASSWORDS.has(lower) || lower === email.trim().toLowerCase()) {
+    return 'Choose a stronger password (avoid common or easily guessed phrases).';
+  }
+  if (new Set(password).size < 4) {
+    return 'Choose a stronger password with more character variety.';
+  }
+  return null;
+}
+
+async function handleAdminSignupPost(
+  req: Request,
+  supabaseAdmin: AdminDbClient,
+  tokenSecret: string,
+  getEnv: (name: string) => string | undefined,
+  logError: (event: string, meta?: Record<string, unknown>) => void
+): Promise<Response> {
+  const rawIp =
+    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    req.headers.get('x-real-ip')?.trim() ||
+    'unknown';
+  const ipHash = await sha256Hex(`admin-signup-ip:${tokenSecret}:${rawIp}`);
+  const { data: ipAllowed, error: ipRateErr } = await supabaseAdmin.rpc(
+    'check_waitlist_rate_limit',
+    {
+      p_key_hash: ipHash,
+      p_limit: RATE_LIMIT_SIGNUP_MAX,
+      p_window_seconds: RATE_LIMIT_WINDOW_SEC,
+    }
+  );
+  if (!ipRateErr && ipAllowed === false) {
+    return json(
+      req,
+      getEnv,
+      { ok: false, error: 'Too many setup attempts. Please wait a few minutes and try again.' },
+      429,
+      { 'Retry-After': String(RATE_LIMIT_WINDOW_SEC) }
+    );
+  }
+
+  const contentLength = Number(req.headers.get('content-length') ?? '0');
+  if (Number.isFinite(contentLength) && contentLength > 4096) {
+    return json(req, getEnv, { ok: false, error: 'Request payload is too large.' }, 413);
+  }
+
+  let body: { email?: unknown; setupCode?: unknown; password?: unknown };
+  try {
+    const rawText = await req.text();
+    if (rawText.length > 4096) {
+      return json(req, getEnv, { ok: false, error: 'Request payload is too large.' }, 413);
+    }
+    body = JSON.parse(rawText) as { email?: unknown; setupCode?: unknown; password?: unknown };
+  } catch {
+    return json(req, getEnv, { ok: false, error: 'Invalid request body.' }, 400);
+  }
+
+  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const setupCode = typeof body.setupCode === 'string' ? body.setupCode.trim().toUpperCase() : '';
+  const password = typeof body.password === 'string' ? body.password : '';
+
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return json(req, getEnv, { ok: false, error: 'Enter a valid email address.' }, 400);
+  }
+  if (!setupCode || setupCode.length < 8 || setupCode.length > 64) {
+    return json(req, getEnv, { ok: false, error: 'Enter your one-time setup code.' }, 400);
+  }
+
+  const passwordError = validateAdminSignupPassword(password, email);
+  if (passwordError) {
+    return json(req, getEnv, { ok: false, error: passwordError }, 400);
+  }
+
+  if (!supabaseAdmin.auth.admin?.createUser) {
+    logError('admin_signup_missing_auth_admin', {});
+    return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+  }
+
+  const setupCodeHash = await sha256Hex(`admin-setup:${email}:${setupCode}`);
+  const { data: claimResult, error: claimErr } = await supabaseAdmin.rpc('claim_admin_signup', {
+    p_email: email,
+    p_setup_code_hash: setupCodeHash,
+  });
+
+  if (claimErr) {
+    logError('admin_signup_claim_failed', { code: claimErr.code });
+    return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+  }
+
+  if (claimResult === 'already_registered') {
+    return json(
+      req,
+      getEnv,
+      { ok: false, error: 'This administrator account is already set up. Use Sign in instead.' },
+      409
+    );
+  }
+
+  if (claimResult !== 'claimed') {
+    logError('admin_signup_rejected', { reason: String(claimResult) });
+    return json(
+      req,
+      getEnv,
+      {
+        ok: false,
+        error: 'Unable to complete first-time setup. Check your authorized email and setup code.',
+      },
+      403
+    );
+  }
+
+  const { error: createErr } = await supabaseAdmin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+
+  if (createErr) {
+    const msg = (createErr.message ?? '').toLowerCase();
+    const isDuplicate =
+      msg.includes('already') || createErr.code === 'email_exists' || createErr.status === 422;
+
+    if (isDuplicate) {
+      return json(
+        req,
+        getEnv,
+        { ok: false, error: 'This administrator account already exists. Use Sign in instead.' },
+        409
+      );
+    }
+
+    await supabaseAdmin.rpc('release_admin_signup', {
+      p_email: email,
+      p_setup_code_hash: setupCodeHash,
+    });
+    logError('admin_signup_create_user_failed', { code: createErr.code ?? 'unknown' });
+    return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+  }
+
+  return json(req, getEnv, { ok: true, email }, 201);
+}
+
 export async function handleAdminRequest(
   req: Request,
   deps: AdminHandlerDeps
@@ -647,10 +832,6 @@ export async function handleAdminRequest(
 
   if (req.method === 'OPTIONS') {
     return new Response(null, { status: 204, headers: buildCorsHeaders(req, getEnv) });
-  }
-
-  if (req.method !== 'GET') {
-    return json(req, getEnv, { ok: false, error: 'Method not allowed.' }, 405);
   }
 
   const supabaseUrl = getEnv('SUPABASE_URL') ?? '';
@@ -663,6 +844,17 @@ export async function handleAdminRequest(
   }
 
   const supabaseAdmin = createDbClient(supabaseUrl, serviceKey);
+  const url = new URL(req.url);
+  const action = url.searchParams.get('action') ?? 'overview';
+
+  if (req.method === 'POST' && action === 'signup') {
+    return handleAdminSignupPost(req, supabaseAdmin, tokenSecret, getEnv, logError);
+  }
+
+  if (req.method !== 'GET') {
+    return json(req, getEnv, { ok: false, error: 'Method not allowed.' }, 405);
+  }
+
   const nowMs = nowFn();
 
   // IP-level burst protection prior to JWT validation
@@ -710,7 +902,10 @@ export async function handleAdminRequest(
   }
 
   const isConfirmed = Boolean(user.email_confirmed_at || user.confirmed_at);
-  if (!isConfirmed || !isAuthorizedAdminEmail(user.email, allowlist)) {
+  const isAllowlisted = isConfirmed
+    ? await isAllowedAdminInDbOrEnv(user.email, allowlist, supabaseAdmin)
+    : false;
+  if (!isConfirmed || !isAllowlisted) {
     logError('admin_access_denied', { reason: isConfirmed ? 'not_allowlisted' : 'unconfirmed' });
     return json(
       req,
@@ -740,8 +935,6 @@ export async function handleAdminRequest(
     );
   }
 
-  const url = new URL(req.url);
-  const action = url.searchParams.get('action') ?? 'overview';
   const tzOffsetMin = clampTzOffset(url.searchParams.get('tzOffset'));
 
   // 1. Admin session check

@@ -50,6 +50,8 @@ function createAdminHarness(options?: {
   rows?: WaitlistRegistrationRecord[];
   tokenUsers?: Record<string, AdminUserAuth | null>;
   allowlist?: string;
+  dbAllowlist?: Record<string, { setupCodeHash: string | null; completed: boolean }>;
+  createUserError?: { message?: string; status?: number; code?: string } | null;
   nowMs?: number;
 }) {
   const rows = options?.rows ?? [
@@ -95,6 +97,10 @@ function createAdminHarness(options?: {
     },
   };
 
+  const dbAllowlist = new Map<string, { setupCodeHash: string | null; completed: boolean }>(
+    Object.entries(options?.dbAllowlist ?? {})
+  );
+  const createdUsers: Array<{ email: string; password: string; email_confirm: boolean }> = [];
   let dbQueryCount = 0;
   const loggedErrors: Array<{ event: string; meta?: Record<string, unknown> }> = [];
 
@@ -173,22 +179,71 @@ function createAdminHarness(options?: {
           error: u ? null : { message: 'invalid jwt' },
         };
       },
+      admin: {
+        async createUser(attrs) {
+          if (options?.createUserError) {
+            return { data: { user: null }, error: options.createUserError };
+          }
+          createdUsers.push(attrs);
+          return {
+            data: {
+              user: {
+                id: `created-${createdUsers.length}`,
+                email: attrs.email,
+                email_confirmed_at: '2026-12-24T00:00:00Z',
+              },
+            },
+            error: null,
+          };
+        },
+      },
     },
     from() {
       return createQueryBuilder();
     },
-    async rpc() {
-      return { data: true, error: null };
+    async rpc(fn, params) {
+      if (fn === 'check_waitlist_rate_limit') {
+        return { data: true, error: null };
+      }
+      if (fn === 'is_allowed_admin_email') {
+        const email = String(params.p_email ?? '').trim().toLowerCase();
+        return { data: dbAllowlist.has(email), error: null };
+      }
+      if (fn === 'claim_admin_signup') {
+        const email = String(params.p_email ?? '').trim().toLowerCase();
+        const codeHash = String(params.p_setup_code_hash ?? '');
+        const entry = dbAllowlist.get(email);
+        if (!entry) return { data: 'not_allowed', error: null };
+        if (entry.completed) return { data: 'already_registered', error: null };
+        if (!entry.setupCodeHash || entry.setupCodeHash !== codeHash) {
+          return { data: 'invalid_code', error: null };
+        }
+        entry.completed = true;
+        entry.setupCodeHash = null;
+        return { data: 'claimed', error: null };
+      }
+      if (fn === 'release_admin_signup') {
+        const email = String(params.p_email ?? '').trim().toLowerCase();
+        const entry = dbAllowlist.get(email);
+        if (entry) {
+          entry.completed = false;
+          entry.setupCodeHash = String(params.p_setup_code_hash ?? '');
+        }
+        return { data: null, error: null };
+      }
+      return { data: null, error: null };
     },
   };
 
-  async function invoke(pathAndQuery: string, jwt?: string, method = 'GET') {
+  async function invoke(pathAndQuery: string, jwt?: string, method = 'GET', body?: unknown) {
     const headers: Record<string, string> = {};
     if (jwt) headers.Authorization = `Bearer ${jwt}`;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
     return handleAdminRequest(
       new Request(`https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/admin${pathAndQuery}`, {
         method,
         headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
       }),
       {
         createDbClient: () => dbClient,
@@ -205,6 +260,8 @@ function createAdminHarness(options?: {
     invoke,
     getDbQueryCount: () => dbQueryCount,
     loggedErrors,
+    createdUsers,
+    dbAllowlist,
   };
 }
 
@@ -248,6 +305,75 @@ describe('Admin authentication, authorization, and read-only enforcement', () =>
       ok: true,
       admin: { email: 'Madhav@CandlesAndWicks.si' },
     });
+  });
+
+  it('authorizes admins stored in private.admin_allowlist when ADMIN_ALLOWED_EMAILS env is unset', async () => {
+    const dbBacked = createAdminHarness({
+      allowlist: '',
+      dbAllowlist: {
+        'shwet@candlesandwicks.si': { setupCodeHash: null, completed: true },
+      },
+    });
+    const ok = await dbBacked.invoke('?action=me', 'valid-admin-jwt');
+    expect(ok.status).toBe(200);
+
+    const denied = await dbBacked.invoke('?action=me', 'valid-madhav-jwt');
+    expect(denied.status).toBe(403);
+  });
+
+  it('supports one-time allowlisted admin signup once, rejects weak passwords and wrong setup codes', async () => {
+    const code = 'CW-ABCD-EFGH-JKLM';
+    const digest = await crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(`admin-setup:shwet@candlesandwicks.si:${code}`)
+    );
+    const codeHash = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('');
+
+    const harness = createAdminHarness({
+      allowlist: '',
+      dbAllowlist: {
+        'shwet@candlesandwicks.si': { setupCodeHash: codeHash, completed: false },
+      },
+    });
+
+    const weakPw = await harness.invoke('?action=signup', undefined, 'POST', {
+      email: 'shwet@candlesandwicks.si',
+      setupCode: code,
+      password: 'admin123',
+    });
+    expect(weakPw.status).toBe(400);
+
+    const badCode = await harness.invoke('?action=signup', undefined, 'POST', {
+      email: 'shwet@candlesandwicks.si',
+      setupCode: 'CW-WRONG-CODE-HERE',
+      password: 'StrongPassword!2026',
+    });
+    expect(badCode.status).toBe(403);
+
+    const outsider = await harness.invoke('?action=signup', undefined, 'POST', {
+      email: 'stranger@example.com',
+      setupCode: code,
+      password: 'StrongPassword!2026',
+    });
+    expect(outsider.status).toBe(403);
+
+    const ok = await harness.invoke('?action=signup', undefined, 'POST', {
+      email: 'Shwet@CandlesAndWicks.si',
+      setupCode: 'cw-abcd-efgh-jklm',
+      password: 'StrongPassword!2026',
+    });
+    expect(ok.status).toBe(201);
+    expect(harness.createdUsers).toHaveLength(1);
+    expect(harness.createdUsers[0].email_confirm).toBe(true);
+
+    const replay = await harness.invoke('?action=signup', undefined, 'POST', {
+      email: 'shwet@candlesandwicks.si',
+      setupCode: code,
+      password: 'DifferentPassword!2026',
+    });
+    expect(replay.status).toBe(409);
   });
 });
 

@@ -178,6 +178,36 @@ async function fetchAdminJson<T>(
   return data as T;
 }
 
+export async function signupAdminAccount(payload: {
+  email: string;
+  setupCode: string;
+  password: string;
+}): Promise<{ ok: true; email: string }> {
+  const { url, publishableKey } = getAdminEndpointBase();
+  const res = await fetch(`${url}?action=signup`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      apikey: publishableKey,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const data = (await res.json().catch(() => null)) as
+    | { ok?: boolean; email?: string; error?: string }
+    | null;
+  if (!res.ok || !data?.ok) {
+    throw new AdminApiError(
+      data?.error || 'Could not complete first-time setup. Please try again.',
+      res.status
+    );
+  }
+
+  return { ok: true, email: data.email ?? payload.email };
+}
+
 export async function verifyAdminSession(
   accessToken: string,
   signal?: AbortSignal

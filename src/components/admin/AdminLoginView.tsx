@@ -1,6 +1,25 @@
 import React, { useState } from 'react';
 import { Eye, EyeOff, Lock } from 'lucide-react';
+import { AdminApiError, signupAdminAccount } from '../../lib/adminApi';
 import { getSupabaseBrowserClient } from '../../lib/supabaseClient';
+
+const INPUT_CLASS =
+  'h-12 w-full rounded-[4px] border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3.5 text-[1rem] text-[var(--text)] placeholder:text-[var(--text-dim)] focus:border-[var(--emerald-bright)] focus:outline-none [color-scheme:dark] autofill:shadow-[inset_0_0_0_1000px_#0E1114] autofill:[-webkit-text-fill-color:#E6EAEE]';
+
+const WEAK_PASSWORDS = new Set([
+  'admin123',
+  'admin1234',
+  'admin12345',
+  'admin123456',
+  'administrator',
+  'password123',
+  'password1234',
+  'candles123',
+  '1234567890',
+  '123456789012',
+  'qwerty12345',
+  'qwertyuiop',
+]);
 
 interface AdminLoginViewProps {
   mode: 'login' | 'recovery';
@@ -15,8 +34,10 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
   onAuthenticated,
   onRecoveryComplete,
 }) => {
+  const [authTab, setAuthTab] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [setupCode, setSetupCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [resetMode, setResetMode] = useState(false);
   const [newPassword, setNewPassword] = useState('');
@@ -47,13 +68,76 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
       });
 
       if (authErr) {
-        setError('Invalid credentials or unconfirmed account.');
+        setError('Invalid credentials or account not registered yet. First time? Use Sign up.');
         return;
       }
 
       onAuthenticated();
     } catch {
       setError('Unable to sign in right now. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleFirstTimeSignup = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanCode = setupCode.trim().toUpperCase();
+
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      setError('Enter your authorized administrator email.');
+      return;
+    }
+    if (!cleanCode || cleanCode.length < 8) {
+      setError('Enter your one-time setup code.');
+      return;
+    }
+    if (newPassword.length < 10) {
+      setError('Choose a strong password of at least 10 characters.');
+      return;
+    }
+    if (WEAK_PASSWORDS.has(newPassword.trim().toLowerCase()) || newPassword.trim().toLowerCase() === cleanEmail) {
+      setError('Choose a stronger password (avoid common phrases like admin123).');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+
+    setSubmitting(true);
+    setError('');
+    setInfoMessage('');
+
+    try {
+      await signupAdminAccount({
+        email: cleanEmail,
+        setupCode: cleanCode,
+        password: newPassword,
+      });
+
+      const supabase = getSupabaseBrowserClient();
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: newPassword,
+      });
+
+      if (signInErr) {
+        setAuthTab('signin');
+        setInfoMessage('Account created. Sign in below with your email and new password.');
+        return;
+      }
+
+      onAuthenticated();
+    } catch (err) {
+      setError(
+        err instanceof AdminApiError
+          ? err.message
+          : 'Unable to complete first-time setup right now.'
+      );
     } finally {
       setSubmitting(false);
     }
@@ -150,9 +234,54 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                 ? 'SET NEW PASSWORD'
                 : resetMode
                   ? 'PASSWORD RECOVERY'
-                  : 'ADMINISTRATOR SIGN IN'}
+                  : authTab === 'signup'
+                    ? 'FIRST-TIME ADMIN SETUP'
+                    : 'ADMINISTRATOR SIGN IN'}
             </span>
           </div>
+
+          {mode === 'login' && !resetMode ? (
+            <div
+              role="tablist"
+              aria-label="Administrator access mode"
+              className="mb-6 grid grid-cols-2 rounded-[4px] border border-[var(--line-strong)] bg-[var(--bg-raised)] p-1"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authTab === 'signin'}
+                onClick={() => {
+                  setAuthTab('signin');
+                  setError('');
+                  setInfoMessage('');
+                }}
+                className={`h-9 rounded-[3px] font-mono text-[11px] uppercase tracking-[0.1em] transition-colors cursor-pointer ${
+                  authTab === 'signin'
+                    ? 'bg-[var(--surface-2)] text-[var(--emerald-bright)]'
+                    : 'text-[var(--silver-3)] hover:text-[var(--text)]'
+                }`}
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={authTab === 'signup'}
+                onClick={() => {
+                  setAuthTab('signup');
+                  setError('');
+                  setInfoMessage('');
+                }}
+                className={`h-9 rounded-[3px] font-mono text-[11px] uppercase tracking-[0.1em] transition-colors cursor-pointer ${
+                  authTab === 'signup'
+                    ? 'bg-[var(--surface-2)] text-[var(--emerald-bright)]'
+                    : 'text-[var(--silver-3)] hover:text-[var(--text)]'
+                }`}
+              >
+                First-time sign up
+              </button>
+            </div>
+          ) : null}
 
           {error || initialError ? (
             <div
@@ -245,7 +374,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@candlesandwicks.si"
-                  className="h-12 w-full rounded-[4px] border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3.5 text-[1rem] text-[var(--text)] placeholder:text-[var(--text-dim)] focus:border-[var(--emerald-bright)] focus:outline-none"
+                  className={INPUT_CLASS}
                 />
               </div>
 
@@ -269,6 +398,110 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                 Back to sign in
               </button>
             </form>
+          ) : authTab === 'signup' ? (
+            <form onSubmit={handleFirstTimeSignup} className="space-y-4" noValidate>
+              <div>
+                <h1 className="type-h2 text-[var(--text)]">Activate admin account</h1>
+                <p className="mt-1.5 type-small text-[var(--text-muted)]">
+                  Set your password once using your authorized email and one-time setup code.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="admin-signup-email"
+                  className="block type-label text-[var(--silver-2)]"
+                >
+                  Authorized email
+                </label>
+                <input
+                  id="admin-signup-email"
+                  type="email"
+                  required
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@gmail.com"
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="admin-signup-code"
+                  className="block type-label text-[var(--silver-2)]"
+                >
+                  One-time setup code
+                </label>
+                <input
+                  id="admin-signup-code"
+                  type="text"
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  value={setupCode}
+                  onChange={(e) => setSetupCode(e.target.value)}
+                  placeholder="CW-XXXX-XXXX-XXXX"
+                  className={`${INPUT_CLASS} font-mono tracking-[0.06em] uppercase`}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="admin-signup-password"
+                  className="block type-label text-[var(--silver-2)]"
+                >
+                  Choose password (10+ characters)
+                </label>
+                <div className="relative">
+                  <input
+                    id="admin-signup-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={10}
+                    autoComplete="new-password"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    className={`${INPUT_CLASS} pr-11`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-1 top-1 flex h-10 w-10 items-center justify-center rounded text-[var(--silver-3)] hover:text-[var(--text)] cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="admin-signup-confirm-password"
+                  className="block type-label text-[var(--silver-2)]"
+                >
+                  Confirm password
+                </label>
+                <input
+                  id="admin-signup-confirm-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={10}
+                  autoComplete="new-password"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  className={INPUT_CLASS}
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={submitting}
+                className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[var(--emerald-bright)] px-6 text-[0.9375rem] font-medium text-[var(--on-emerald)] transition-colors hover:bg-[#53F8B9] disabled:opacity-60 cursor-pointer"
+              >
+                {submitting ? 'Creating account…' : 'Create account & sign in'}
+              </button>
+            </form>
           ) : (
             <form onSubmit={handleLogin} className="space-y-5" noValidate>
               <h1 className="type-h2 text-[var(--text)]">Sign in to waitlist operations</h1>
@@ -288,7 +521,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@candlesandwicks.si"
-                  className="h-12 w-full rounded-[4px] border border-[var(--line-strong)] bg-[var(--bg-raised)] px-3.5 text-[1rem] text-[var(--text)] placeholder:text-[var(--text-dim)] focus:border-[var(--emerald-bright)] focus:outline-none"
+                  className={INPUT_CLASS}
                 />
               </div>
 
@@ -321,7 +554,7 @@ export const AdminLoginView: React.FC<AdminLoginViewProps> = ({
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="h-12 w-full rounded-[4px] border border-[var(--line-strong)] bg-[var(--bg-raised)] pl-3.5 pr-11 text-[1rem] text-[var(--text)] focus:border-[var(--emerald-bright)] focus:outline-none"
+                    className={`${INPUT_CLASS} pr-11`}
                   />
                   <button
                     type="button"
