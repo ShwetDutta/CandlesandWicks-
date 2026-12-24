@@ -10,7 +10,17 @@ interface WaitlistActionPageProps {
   action: WaitlistManageAction;
 }
 
-type PageStatus = 'checking' | 'ready' | 'submitting' | 'done' | 'invalid' | 'error';
+type PageStatus =
+  | 'checking'
+  | 'ready'
+  | 'already_unsubscribed'
+  | 'already_cancelled'
+  | 'already_cancelled_waitlist'
+  | 'submitting'
+  | 'done'
+  | 'reopted'
+  | 'invalid'
+  | 'error';
 
 const DEFAULT_SUPABASE_URL = 'https://cvarxdohbblxsgumzvlt.supabase.co';
 const subscribeNoop = () => () => {};
@@ -40,6 +50,7 @@ export const WaitlistActionPage: React.FC<WaitlistActionPageProps> = ({ action }
   const isInvalidQuery = isClient && (urlStatus === 'invalid' || !token);
 
   const [asyncStatus, setAsyncStatus] = useState<PageStatus>('checking');
+  const [rejoinMarketing, setRejoinMarketing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
 
   useEffect(() => {
@@ -61,14 +72,28 @@ export const WaitlistActionPage: React.FC<WaitlistActionPageProps> = ({ action }
       }
     )
       .then(async (res) => {
-        const data = (await res.json().catch(() => null)) as { valid?: boolean } | null;
+        const data = (await res.json().catch(() => null)) as {
+          valid?: boolean;
+          state?: string;
+        } | null;
         if (!cancelled) {
-          setAsyncStatus(res.ok && data?.valid === true ? 'ready' : 'invalid');
+          if (!res.ok || data?.valid !== true) {
+            setAsyncStatus('invalid');
+            return;
+          }
+          if (data.state === 'already_unsubscribed') {
+            setAsyncStatus('already_unsubscribed');
+          } else if (data.state === 'already_cancelled') {
+            setAsyncStatus('already_cancelled');
+          } else if (data.state === 'already_cancelled_waitlist') {
+            setAsyncStatus('already_cancelled_waitlist');
+          } else {
+            setAsyncStatus('ready');
+          }
         }
       })
       .catch(() => {
         if (!cancelled) {
-          // Keep confirmation button usable on transient network glitch; POST enforces validity.
           setAsyncStatus('ready');
         }
       });
@@ -84,8 +109,11 @@ export const WaitlistActionPage: React.FC<WaitlistActionPageProps> = ({ action }
       ? 'invalid'
       : asyncStatus;
 
-  const handleConfirm = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submitPreferenceAction = async (
+    targetAction: string,
+    nextStatus: PageStatus,
+    payload?: Record<string, unknown>
+  ) => {
     if (!token || status === 'submitting') return;
 
     setAsyncStatus('submitting');
@@ -97,13 +125,15 @@ export const WaitlistActionPage: React.FC<WaitlistActionPageProps> = ({ action }
 
     try {
       const res = await fetch(
-        `${baseUrl}/functions/v1/waitlist?action=${encodeURIComponent(edgeAction)}&token=${encodeURIComponent(token)}`,
+        `${baseUrl}/functions/v1/waitlist?action=${encodeURIComponent(targetAction)}&token=${encodeURIComponent(token)}`,
         {
           method: 'POST',
           headers: {
             Accept: 'application/json',
+            ...(payload ? { 'Content-Type': 'application/json' } : {}),
             ...(publishableKey ? { apikey: publishableKey } : {}),
           },
+          body: payload ? JSON.stringify(payload) : undefined,
         }
       );
 
@@ -120,12 +150,43 @@ export const WaitlistActionPage: React.FC<WaitlistActionPageProps> = ({ action }
         return;
       }
 
-      setAsyncStatus('done');
+      setAsyncStatus(nextStatus);
     } catch {
       setErrorMessage('Could not reach the server. Please check your connection and try again.');
       setAsyncStatus('error');
     }
   };
+
+  const handleConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitPreferenceAction(edgeAction, 'done');
+  };
+
+  const handleOptInAgain = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      status === 'already_cancelled' ||
+      status === 'already_cancelled_waitlist' ||
+      action === 'cancel'
+    ) {
+      await submitPreferenceAction('rejoin-waitlist', 'reopted', {
+        marketingConsent: rejoinMarketing,
+      });
+    } else {
+      await submitPreferenceAction('resubscribe-marketing', 'reopted');
+    }
+  };
+
+  const reoptCopy =
+    action === 'unsubscribe' && status === 'already_unsubscribed'
+      ? {
+          heading: waitlistManageCopy.unsubscribe.resubscribeSuccessHeading,
+          body: waitlistManageCopy.unsubscribe.resubscribeSuccessBody,
+        }
+      : {
+          heading: waitlistManageCopy.cancel.rejoinSuccessHeading,
+          body: waitlistManageCopy.cancel.rejoinSuccessBody,
+        };
 
   return (
     <section
@@ -184,7 +245,95 @@ export const WaitlistActionPage: React.FC<WaitlistActionPageProps> = ({ action }
                   {copy.successHeading}
                 </h1>
                 <p className="type-body text-[var(--text-muted)]">{copy.successBody}</p>
+                <div className="pt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (action === 'cancel') {
+                        void submitPreferenceAction('rejoin-waitlist', 'reopted', {
+                          marketingConsent: false,
+                        });
+                      } else {
+                        void submitPreferenceAction('resubscribe-marketing', 'reopted');
+                      }
+                    }}
+                    className="inline-flex min-h-[44px] items-center justify-center rounded-full border border-[var(--line-strong)] bg-[var(--bg-raised)] px-5 py-2.5 text-[0.875rem] text-[var(--silver-1)] hover:border-[var(--emerald-bright)]/50 hover:text-[var(--text)] cursor-pointer"
+                  >
+                    Changed your mind? Opt in again
+                  </button>
+                </div>
               </div>
+            ) : status === 'reopted' ? (
+              <div className="space-y-5" role="status" aria-live="polite">
+                <h1 id="waitlist-action-heading" className="type-display-l text-[var(--text)]">
+                  {reoptCopy.heading}
+                </h1>
+                <p className="type-body text-[var(--text-muted)]">{reoptCopy.body}</p>
+              </div>
+            ) : status === 'already_unsubscribed' ? (
+              <form onSubmit={handleOptInAgain} className="space-y-6">
+                <h1 id="waitlist-action-heading" className="type-display-l text-[var(--text)]">
+                  {waitlistManageCopy.unsubscribe.alreadyHeading}
+                </h1>
+                <p className="type-body text-[var(--text-muted)]">
+                  {waitlistManageCopy.unsubscribe.alreadyBody}
+                </p>
+
+                {errorMessage ? (
+                  <p role="alert" className="type-small text-[#E6EAEE] border-l-2 border-[var(--emerald-bright)] pl-3">
+                    {errorMessage}
+                  </p>
+                ) : null}
+
+                <div className="pt-1">
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-[#2CF5A8] px-7 py-3 text-[0.9375rem] font-medium text-[#04130D] shadow-[0_0_28px_-4px_rgba(44,245,168,0.42)] transition-colors hover:bg-[#53F8B9] cursor-pointer"
+                  >
+                    {waitlistManageCopy.unsubscribe.resubscribeLabel}
+                  </button>
+                </div>
+              </form>
+            ) : status === 'already_cancelled' || status === 'already_cancelled_waitlist' ? (
+              <form onSubmit={handleOptInAgain} className="space-y-6">
+                <h1 id="waitlist-action-heading" className="type-display-l text-[var(--text)]">
+                  {status === 'already_cancelled_waitlist'
+                    ? waitlistManageCopy.unsubscribe.alreadyCancelledHeading
+                    : waitlistManageCopy.cancel.alreadyHeading}
+                </h1>
+                <p className="type-body text-[var(--text-muted)]">
+                  {status === 'already_cancelled_waitlist'
+                    ? waitlistManageCopy.unsubscribe.alreadyCancelledBody
+                    : waitlistManageCopy.cancel.alreadyBody}
+                </p>
+
+                <label className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={rejoinMarketing}
+                    onChange={(e) => setRejoinMarketing(e.target.checked)}
+                    className="mt-1 h-4 w-4 rounded border-[var(--line-strong)] bg-[var(--bg-raised)] accent-[#2CF5A8]"
+                  />
+                  <span className="type-small text-[var(--text-muted)]">
+                    {waitlistManageCopy.cancel.rejoinMarketingLabel}
+                  </span>
+                </label>
+
+                {errorMessage ? (
+                  <p role="alert" className="type-small text-[#E6EAEE] border-l-2 border-[var(--emerald-bright)] pl-3">
+                    {errorMessage}
+                  </p>
+                ) : null}
+
+                <div className="pt-1">
+                  <button
+                    type="submit"
+                    className="inline-flex min-h-[52px] items-center justify-center rounded-full bg-[#2CF5A8] px-7 py-3 text-[0.9375rem] font-medium text-[#04130D] shadow-[0_0_28px_-4px_rgba(44,245,168,0.42)] transition-colors hover:bg-[#53F8B9] cursor-pointer"
+                  >
+                    {waitlistManageCopy.cancel.rejoinLabel}
+                  </button>
+                </div>
+              </form>
             ) : (
               <form onSubmit={handleConfirm} className="space-y-6">
                 <h1 id="waitlist-action-heading" className="type-display-l text-[var(--text)]">

@@ -26,6 +26,7 @@ import {
 } from '../supabase/functions/waitlist/handler.js';
 import {
   ADMISSION_CLARIFICATION,
+  CANCELLATION_EMAIL_SUBJECT,
   renderWelcomeEmail,
   WELCOME_EMAIL_PREHEADER,
   WELCOME_EMAIL_SUBJECT,
@@ -683,7 +684,7 @@ describe('Waitlist Edge Function consent, unsubscribe, cancellation, and retry s
       )
     );
     expect(checkValid.status).toBe(200);
-    expect(await checkValid.json()).toEqual({ valid: true });
+    expect(await checkValid.json()).toEqual({ valid: true, state: 'ready' });
 
     const checkWrongPurpose = await harness.invoke(
       new Request(
@@ -953,5 +954,116 @@ describe('Waitlist & SPA routing normalization and SSR prerendering', () => {
     );
 
     expect(h.broadcastActions).toEqual(['register', 'profile', 'unsubscribe', 'cancel-waitlist']);
+  });
+
+  it('tracks unsubscribe/cancel status cleanly, sends sorry-to-see-you-go email once, and allows re-opting in', async () => {
+    const h = createInMemoryWaitlistHarness();
+    const res1 = await h.invoke(
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: 'Shwet',
+          email: 'shwet@example.com',
+          consent: true,
+          elapsedMs: 3000,
+        }),
+      })
+    );
+    const { token } = (await res1.json()) as { token: string };
+    await h.invoke(
+      new Request('https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'profile',
+          token,
+          country: 'India',
+          experience: 'lt1',
+          markets: 'Forex',
+          goal: 'learn',
+          involvement: 'learn',
+        }),
+      })
+    );
+
+    const rid = h.rows[0].id;
+    const secret = h.envMap.WAITLIST_TOKEN_SECRET;
+    const unsubToken = await signToken(
+      { purpose: 'unsubscribe_marketing', rid, exp: Date.now() + UNSUB_TOKEN_TTL_MS },
+      secret
+    );
+    const cancelToken = await signToken(
+      { purpose: 'cancel_waitlist', rid, exp: Date.now() + UNSUB_TOKEN_TTL_MS },
+      secret
+    );
+
+    const checkUnsubBefore = await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=check-token&purpose=unsubscribe_marketing&token=${encodeURIComponent(unsubToken)}`
+      )
+    );
+    expect(await checkUnsubBefore.json()).toEqual({ valid: true, state: 'ready' });
+
+    await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=unsubscribe&token=${encodeURIComponent(unsubToken)}`,
+        { method: 'POST' }
+      )
+    );
+    const checkUnsubAfter = await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=check-token&purpose=unsubscribe_marketing&token=${encodeURIComponent(unsubToken)}`
+      )
+    );
+    expect(await checkUnsubAfter.json()).toEqual({ valid: true, state: 'already_unsubscribed' });
+
+    await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=resubscribe-marketing&token=${encodeURIComponent(unsubToken)}`,
+        { method: 'POST' }
+      )
+    );
+    expect(h.rows[0].marketing_consent).toBe(true);
+
+    // Cancel waitlist -> sends 1 cancellation email with rejoin link
+    await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=cancel-waitlist&token=${encodeURIComponent(cancelToken)}`,
+        { method: 'POST' }
+      )
+    );
+    // Repeat cancel -> must not duplicate cancellation email
+    await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=cancel-waitlist&token=${encodeURIComponent(cancelToken)}`,
+        { method: 'POST' }
+      )
+    );
+
+    expect(h.sentEmails).toHaveLength(2); // 1 welcome + 1 sorry-to-see-you-go
+    expect(h.sentEmails[1].subject).toBe(CANCELLATION_EMAIL_SUBJECT);
+    expect(String(h.sentEmails[1].html)).toContain('/waitlist/cancel?token=');
+
+    const checkCancelAfter = await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=check-token&purpose=cancel_waitlist&token=${encodeURIComponent(cancelToken)}`
+      )
+    );
+    expect(await checkCancelAfter.json()).toEqual({ valid: true, state: 'already_cancelled' });
+
+    // Rejoin waitlist with marketingConsent=true restores profile_completed
+    await h.invoke(
+      new Request(
+        `https://cvarxdohbblxsgumzvlt.supabase.co/functions/v1/waitlist?action=rejoin-waitlist&token=${encodeURIComponent(cancelToken)}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ marketingConsent: true }),
+        }
+      )
+    );
+    expect(h.rows[0].registration_status).toBe('profile_completed');
+    expect(h.rows[0].marketing_consent).toBe(true);
   });
 });

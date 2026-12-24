@@ -391,6 +391,8 @@ describe('Admin overview KPIs, filtering, pagination, analytics, and CSV export'
     };
 
     expect(body.kpis.totalRegistrations).toBe(3);
+    expect(body.kpis.activeRegistrations).toBe(3);
+    expect(body.kpis.cancelledRegistrations).toBe(0);
     expect(body.kpis.today).toBe(1);
     expect(body.kpis.thisWeek).toBe(2);
     expect(body.kpis.thisMonth).toBe(3);
@@ -398,7 +400,28 @@ describe('Admin overview KPIs, filtering, pagination, analytics, and CSV export'
     expect(body.kpis.marketingOptInPercentage).toBe(33.3);
     expect(body.trend).toHaveLength(7);
     expect(body.recent).toHaveLength(3);
+    expect(body.cancellations).toEqual([]);
     expect(body.recent[0].id).toBeUndefined();
+  });
+
+  it('reports cancelled registrants in overview cancellations feed', async () => {
+    const cancelledRow = makeSampleRow(9, {
+      name: 'Cancelled User',
+      email: 'cancelled@example.com',
+      registration_status: 'unsubscribed',
+      marketing_consent: false,
+    });
+    const harness = createAdminHarness({ rows: [cancelledRow] });
+    const res = await harness.invoke('?action=overview&range=7d&tzOffset=0', 'valid-admin-jwt');
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as {
+      kpis: { cancelledRegistrations: number; activeRegistrations: number };
+      cancellations: Array<{ name: string; email: string }>;
+    };
+    expect(body.kpis.cancelledRegistrations).toBe(1);
+    expect(body.kpis.activeRegistrations).toBe(0);
+    expect(body.cancellations).toHaveLength(1);
+    expect(body.cancellations[0].name).toBe('Cancelled User');
   });
 
   it('supports combined search, filters, sorting, and multi-page server-side pagination', async () => {

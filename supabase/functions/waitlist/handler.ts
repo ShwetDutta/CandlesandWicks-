@@ -1,4 +1,4 @@
-import { renderWelcomeEmail } from './welcomeEmail.ts';
+import { renderCancellationEmail, renderWelcomeEmail } from './welcomeEmail.ts';
 
 export const MAX_BODY_BYTES = 10 * 1024;
 export const TOKEN_TTL_MS = 30 * 60 * 1000;
@@ -45,7 +45,9 @@ export type WaitlistRealtimeAction =
   | 'register'
   | 'profile'
   | 'unsubscribe'
-  | 'cancel-waitlist';
+  | 'cancel-waitlist'
+  | 'resubscribe'
+  | 'rejoin';
 
 export interface WaitlistHandlerDeps {
   createDbClient: (supabaseUrl: string, serviceKey: string) => WaitlistDbClient;
@@ -394,6 +396,7 @@ export async function handleWaitlistRequest(
   const nowMs = nowFn();
 
   // Read-only token verification endpoint for /waitlist/unsubscribe and /waitlist/cancel UI pages
+  // Read-only token verification + live registration preference state for /waitlist/unsubscribe and /waitlist/cancel
   if (req.method === 'GET' && actionParam === 'check-token') {
     const token = url.searchParams.get('token') ?? '';
     const purpose = url.searchParams.get('purpose') ?? '';
@@ -402,7 +405,58 @@ export async function handleWaitlistRequest(
     }
     const claims = await verifyToken(token, tokenSecret);
     const valid = isTokenValidForPurpose(claims, purpose, nowMs);
-    return json(req, getEnv, { valid }, valid ? 200 : 400);
+    if (!valid) {
+      return json(req, getEnv, { valid: false }, 400);
+    }
+
+    const { data: row, error: rowErr } = await supabaseAdmin
+      .from('waitlist_registrations')
+      .select('registration_status, marketing_consent')
+      .eq('id', claims.rid)
+      .maybeSingle<{ registration_status?: string; marketing_consent?: boolean }>();
+
+    if (rowErr) {
+      logError('waitlist_check_token_lookup_failed', { code: rowErr.code });
+      return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+    }
+    if (!row) {
+      return json(req, getEnv, { valid: false }, 400);
+    }
+
+    const isCancelled = row.registration_status === 'unsubscribed';
+    if (purpose === 'cancel_waitlist') {
+      return json(
+        req,
+        getEnv,
+        {
+          valid: true,
+          state: isCancelled ? 'already_cancelled' : 'ready',
+        },
+        200
+      );
+    }
+
+    if (isCancelled) {
+      return json(
+        req,
+        getEnv,
+        {
+          valid: true,
+          state: 'already_cancelled_waitlist',
+        },
+        200
+      );
+    }
+
+    return json(
+      req,
+      getEnv,
+      {
+        valid: true,
+        state: row.marketing_consent === false ? 'already_unsubscribed' : 'ready',
+      },
+      200
+    );
   }
 
   // Signed marketing unsubscribe handler (sets marketing_consent=false ONLY; preserves waitlist spot)
@@ -509,18 +563,92 @@ export async function handleWaitlistRequest(
       );
     }
 
+    const { data: existingRow, error: lookupErr } = await supabaseAdmin
+      .from('waitlist_registrations')
+      .select('id, name, email, registration_status')
+      .eq('id', claims.rid)
+      .maybeSingle<{ id: string; name?: string; email?: string; registration_status?: string }>();
+
+    if (lookupErr) {
+      logError('waitlist_cancel_lookup_failed', { code: lookupErr.code });
+      return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+    }
+    if (!existingRow) {
+      if (!prefersHtml(req)) {
+        return json(req, getEnv, { ok: false, error: 'Invalid or expired cancellation token.' }, 400);
+      }
+      return htmlPage(
+        renderBrandedHtmlDocument({
+          title: 'Invalid cancellation link',
+          eyebrow: 'WAITLIST REGISTRATION',
+          heading: 'Invalid or expired cancellation link.',
+          bodyHtml:
+            '<p>This waitlist cancellation link is invalid or has expired. Write to <a class="link" href="mailto:contact@candlesandwicks.si">contact@candlesandwicks.si</a> if you need help updating your registration.</p>',
+        }),
+        400
+      );
+    }
+
+    const wasAlreadyCancelled = existingRow.registration_status === 'unsubscribed';
+    const nowIsoCancel = new Date(nowMs).toISOString();
+
     const { error } = await supabaseAdmin
       .from('waitlist_registrations')
       .update({
         marketing_consent: false,
         registration_status: 'unsubscribed',
-        updated_at: new Date(nowMs).toISOString(),
+        updated_at: nowIsoCancel,
       })
       .eq('id', claims.rid);
 
     if (error) {
       logError('waitlist_cancel_failed', { code: error.code });
       return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+    }
+
+    if (!wasAlreadyCancelled && existingRow.email) {
+      const resendApiKey = getEnv('RESEND_API_KEY')?.trim() ?? '';
+      const resendFrom = getEnv('RESEND_FROM_EMAIL')?.trim() ?? '';
+      const resendReplyTo = getEnv('RESEND_REPLY_TO')?.trim() || resendFrom;
+
+      if (resendApiKey && resendFrom) {
+        try {
+          const rejoinToken = await signToken(
+            {
+              purpose: 'cancel_waitlist',
+              rid: existingRow.id,
+              exp: nowMs + UNSUB_TOKEN_TTL_MS,
+            },
+            tokenSecret
+          );
+          const rejoinUrl = `${SITE_ORIGIN}/waitlist/cancel?token=${encodeURIComponent(rejoinToken)}`;
+          const renderedCancel = renderCancellationEmail({
+            firstName: existingRow.name ?? '',
+            siteUrl: SITE_ORIGIN,
+            rejoinUrl,
+          });
+          const resendRes = await fetchFn('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${resendApiKey}`,
+            },
+            body: JSON.stringify({
+              from: resendFrom,
+              to: [existingRow.email],
+              reply_to: resendReplyTo,
+              subject: renderedCancel.subject,
+              html: renderedCancel.html,
+              text: renderedCancel.text,
+            }),
+          });
+          if (!resendRes.ok) {
+            logError('resend_cancellation_failed', { status: resendRes.status });
+          }
+        } catch {
+          logError('resend_cancellation_exception');
+        }
+      }
     }
 
     await notifyRealtime('cancel-waitlist');
@@ -539,6 +667,147 @@ export async function handleWaitlistRequest(
       }),
       200
     );
+  }
+
+  // Re-opt-in to marketing updates from /waitlist/unsubscribe
+  if (actionParam === 'resubscribe-marketing') {
+    if (req.method !== 'POST') {
+      return json(req, getEnv, { ok: false, error: 'Method not allowed.' }, 405);
+    }
+    const token = url.searchParams.get('token') ?? '';
+    const claims = await verifyToken(token, tokenSecret);
+    if (!isTokenValidForPurpose(claims, 'unsubscribe_marketing', nowMs)) {
+      return json(req, getEnv, { ok: false, error: 'Invalid or expired preference token.' }, 400);
+    }
+
+    const { data: existingRow, error: lookupErr } = await supabaseAdmin
+      .from('waitlist_registrations')
+      .select('id, registration_status, country, experience, markets, goal, involvement')
+      .eq('id', claims.rid)
+      .maybeSingle<{
+        id: string;
+        registration_status?: string;
+        country?: string;
+        experience?: string;
+        markets?: string;
+        goal?: string;
+        involvement?: string;
+      }>();
+
+    if (lookupErr) {
+      logError('waitlist_resubscribe_lookup_failed', { code: lookupErr.code });
+      return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+    }
+    if (!existingRow) {
+      return json(req, getEnv, { ok: false, error: 'Invalid or expired preference token.' }, 400);
+    }
+
+    const nowIsoResub = new Date(nowMs).toISOString();
+    const hasProfile = Boolean(
+      existingRow.country ||
+        existingRow.experience ||
+        existingRow.markets ||
+        existingRow.goal ||
+        existingRow.involvement
+    );
+    const nextStatus =
+      existingRow.registration_status === 'unsubscribed'
+        ? hasProfile
+          ? 'profile_completed'
+          : 'registered'
+        : existingRow.registration_status || 'registered';
+
+    const { error: updErr } = await supabaseAdmin
+      .from('waitlist_registrations')
+      .update({
+        marketing_consent: true,
+        consent_at: nowIsoResub,
+        registration_status: nextStatus,
+        updated_at: nowIsoResub,
+      })
+      .eq('id', claims.rid);
+
+    if (updErr) {
+      logError('waitlist_resubscribe_failed', { code: updErr.code });
+      return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+    }
+
+    await notifyRealtime('resubscribe');
+    return json(req, getEnv, { ok: true }, 200);
+  }
+
+  // Rejoin waitlist (from /waitlist/cancel, /waitlist/unsubscribe if cancelled, or sorry-to-see-you-go email)
+  if (actionParam === 'rejoin-waitlist') {
+    if (req.method !== 'POST') {
+      return json(req, getEnv, { ok: false, error: 'Method not allowed.' }, 405);
+    }
+    const token = url.searchParams.get('token') ?? '';
+    const claims = await verifyToken(token, tokenSecret);
+    const isCancelTok = isTokenValidForPurpose(claims, 'cancel_waitlist', nowMs);
+    const isUnsubTok = isTokenValidForPurpose(claims, 'unsubscribe_marketing', nowMs);
+    if (!isCancelTok && !isUnsubTok) {
+      return json(req, getEnv, { ok: false, error: 'Invalid or expired link.' }, 400);
+    }
+
+    let optInMarketing = false;
+    const rawRejoinBody = await req.text().catch(() => '');
+    if (rawRejoinBody.trim().length > 0 && rawRejoinBody.length <= MAX_BODY_BYTES) {
+      try {
+        const parsed = JSON.parse(rawRejoinBody) as { marketingConsent?: unknown };
+        optInMarketing = parsed?.marketingConsent === true;
+      } catch {
+        // default false
+      }
+    }
+
+    const { data: existingRow, error: lookupErr } = await supabaseAdmin
+      .from('waitlist_registrations')
+      .select('id, country, experience, markets, goal, involvement, consent_at')
+      .eq('id', claims!.rid)
+      .maybeSingle<{
+        id: string;
+        country?: string;
+        experience?: string;
+        markets?: string;
+        goal?: string;
+        involvement?: string;
+        consent_at?: string | null;
+      }>();
+
+    if (lookupErr) {
+      logError('waitlist_rejoin_lookup_failed', { code: lookupErr.code });
+      return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+    }
+    if (!existingRow) {
+      return json(req, getEnv, { ok: false, error: 'Invalid or expired link.' }, 400);
+    }
+
+    const hasProfile = Boolean(
+      existingRow.country ||
+        existingRow.experience ||
+        existingRow.markets ||
+        existingRow.goal ||
+        existingRow.involvement
+    );
+    const nowIsoRejoin = new Date(nowMs).toISOString();
+
+    const { error: updErr } = await supabaseAdmin
+      .from('waitlist_registrations')
+      .update({
+        registration_status: hasProfile ? 'profile_completed' : 'registered',
+        marketing_consent: optInMarketing,
+        consent_at: optInMarketing ? nowIsoRejoin : existingRow.consent_at ?? null,
+        updated_at: nowIsoRejoin,
+      })
+      .eq('id', claims!.rid);
+
+    if (updErr) {
+      logError('waitlist_rejoin_failed', { code: updErr.code });
+      return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+    }
+
+    await notifyRealtime('rejoin');
+    return json(req, getEnv, { ok: true }, 200);
   }
 
   if (req.method !== 'POST') {

@@ -59,22 +59,28 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
   }
 
   const kpis = data?.kpis;
+  const totalRegs = kpis?.totalRegistrations ?? 0;
+  const cancelledRegs = kpis?.cancelledRegistrations ?? 0;
+  const activeRegs = kpis?.activeRegistrations ?? Math.max(0, totalRegs - cancelledRegs);
   const kpiCards = [
-    { label: 'Total registrations', value: kpis?.totalRegistrations ?? 0 },
+    { label: 'Active waitlist', value: activeRegs },
+    { label: 'Total signups', value: totalRegs },
+    { label: 'Cancelled', value: cancelledRegs },
+    { label: 'Marketing update opt-ins', value: kpis?.marketingOptIns ?? 0 },
     { label: 'Registrations today', value: kpis?.today ?? 0 },
     { label: 'Registrations this week', value: kpis?.thisWeek ?? 0 },
     { label: 'Registrations this month', value: kpis?.thisMonth ?? 0 },
-    { label: 'Marketing update opt-ins', value: kpis?.marketingOptIns ?? 0 },
     {
       label: 'Marketing update opt-in rate',
       value: `${kpis?.marketingOptInPercentage ?? 0}%`,
     },
   ];
+  const cancellations = data?.cancellations ?? [];
 
   return (
     <div className="space-y-8">
       {/* KPI Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {kpiCards.map((card) => (
           <div
             key={card.label}
@@ -187,6 +193,59 @@ export const AdminOverviewSection: React.FC<AdminOverviewSectionProps> = ({
                   </span>
                   <span className="font-mono text-[11px] text-[var(--text-dim)] tabular-nums">
                     {formatDateTime(item.signup_timestamp)}
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Cancellations Activity */}
+      <div className="rounded-[8px] border border-[var(--line)] bg-[var(--surface)] p-5 sm:p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="type-label text-[var(--silver-2)]">WAITLIST CANCELLATIONS</p>
+            <h2 className="mt-1 type-h2 text-[var(--text)]">Who cancelled</h2>
+          </div>
+        </div>
+
+        {loading && !data ? (
+          <div className="space-y-3">
+            <div className="h-14 w-full rounded bg-[var(--bg-raised)] animate-pulse" />
+          </div>
+        ) : cancellations.length === 0 ? (
+          <p className="py-4 type-small text-[var(--text-dim)]">
+            No waitlist cancellations recorded.
+          </p>
+        ) : (
+          <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+            {cancellations.map((item) => (
+              <button
+                key={`cancel-${item.email}`}
+                type="button"
+                onClick={() => onSelectRegistration(item)}
+                className="w-full py-3.5 text-left flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between hover:bg-[var(--bg-raised)]/70 px-2 rounded transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-[0.95rem] font-medium text-[var(--text)] truncate">
+                    {item.name} cancelled waitlist registration
+                  </p>
+                  <p className="font-mono text-[0.78rem] text-[var(--text-muted)] truncate">
+                    {item.email} · {item.country || 'Country n/a'}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <span
+                    className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] ${getStatusBadgeClasses(
+                      item.registration_status
+                    )}`}
+                  >
+                    {formatRegistrationStatus(item.registration_status)}
+                  </span>
+                  <span className="font-mono text-[11px] text-[var(--text-dim)] tabular-nums">
+                    {formatDateTime(item.updated_at)}
                   </span>
                 </div>
               </button>

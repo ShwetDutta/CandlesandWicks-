@@ -601,6 +601,7 @@ function computeSummaryStats(
   let thisWeek = 0;
   let thisMonth = 0;
   let marketingOptIns = 0;
+  let cancelledRegistrations = 0;
   const dayCounts = new Map<string, number>();
 
   for (const r of rows) {
@@ -613,9 +614,11 @@ function computeSummaryStats(
       dayCounts.set(dayKey, (dayCounts.get(dayKey) ?? 0) + 1);
     }
     if (r.marketing_consent) marketingOptIns += 1;
+    if (r.registration_status === 'unsubscribed') cancelledRegistrations += 1;
   }
 
   const totalRegistrations = rows.length;
+  const activeRegistrations = Math.max(0, totalRegistrations - cancelledRegistrations);
   const marketingOptInPercentage =
     totalRegistrations > 0
       ? Math.round((marketingOptIns / totalRegistrations) * 1000) / 10
@@ -623,6 +626,8 @@ function computeSummaryStats(
 
   return {
     totalRegistrations,
+    activeRegistrations,
+    cancelledRegistrations,
     today,
     thisWeek,
     thisMonth,
@@ -955,7 +960,7 @@ export async function handleAdminRequest(
     const { rows: summaryRows, error: statsErr } = await fetchAllBatched(() =>
       supabaseAdmin
         .from('waitlist_registrations')
-        .select('signup_timestamp, marketing_consent')
+        .select('signup_timestamp, marketing_consent, registration_status')
         .order('signup_timestamp', { ascending: false })
     );
 
@@ -975,6 +980,18 @@ export async function handleAdminRequest(
       return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
     }
 
+    const { data: cancelledData, error: cancelledErr } = await supabaseAdmin
+      .from('waitlist_registrations')
+      .select('*')
+      .eq('registration_status', 'unsubscribed')
+      .order('updated_at', { ascending: false })
+      .range(0, 7);
+
+    if (cancelledErr) {
+      logError('admin_overview_cancellations_failed', { code: cancelledErr.code });
+      return json(req, getEnv, { ok: false, error: GENERIC_ERROR }, 500);
+    }
+
     const stats = computeSummaryStats(summaryRows, nowMs, tzOffsetMin);
     const trend = buildDailySeries(stats.dayCounts, range, nowMs, tzOffsetMin);
 
@@ -982,6 +999,8 @@ export async function handleAdminRequest(
       ok: true,
       kpis: {
         totalRegistrations: stats.totalRegistrations,
+        activeRegistrations: stats.activeRegistrations,
+        cancelledRegistrations: stats.cancelledRegistrations,
         today: stats.today,
         thisWeek: stats.thisWeek,
         thisMonth: stats.thisMonth,
@@ -991,6 +1010,7 @@ export async function handleAdminRequest(
       range,
       trend,
       recent: (recentData ?? []).map(sanitizeRegistrationView),
+      cancellations: (cancelledData ?? []).map(sanitizeRegistrationView),
     });
   }
 

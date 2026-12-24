@@ -37,6 +37,8 @@ export interface AdminRegistrationItem {
 
 export interface AdminKpis {
   totalRegistrations: number;
+  activeRegistrations?: number;
+  cancelledRegistrations?: number;
   today: number;
   thisWeek: number;
   thisMonth: number;
@@ -55,6 +57,7 @@ export interface OverviewResponse {
   range: OverviewRange;
   trend: DailyTrendPoint[];
   recent: AdminRegistrationItem[];
+  cancellations?: AdminRegistrationItem[];
 }
 
 export interface RegistrationsQueryParams {

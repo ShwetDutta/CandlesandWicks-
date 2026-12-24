@@ -638,6 +638,17 @@ export const waitlistManageCopy = {
     successHeading: 'Marketing updates turned off.',
     successBody:
       'You will remain on the early-access waitlist. We have turned off optional marketing updates for your registration.',
+    alreadyHeading: 'You have already unsubscribed from marketing updates.',
+    alreadyBody:
+      'Optional marketing updates are currently turned off for your email, while your spot on the early-access waitlist remains active. Would you like to opt in again?',
+    resubscribeLabel: 'Opt in to marketing updates again',
+    resubscribingLabel: 'Opting back in…',
+    resubscribeSuccessHeading: 'You are opted back in to marketing updates.',
+    resubscribeSuccessBody:
+      'Optional marketing updates are turned back on for your early-access waitlist registration.',
+    alreadyCancelledHeading: 'You have already cancelled your waitlist registration.',
+    alreadyCancelledBody:
+      'Your early-access waitlist registration is currently cancelled and marketing updates are off. Would you like to opt in again?',
     invalidHeading: 'Invalid or expired unsubscribe link.',
     invalidBody:
       'This unsubscribe link is invalid or has expired. If you still want to opt out of marketing updates, reply to contact@candlesandwicks.si.',
@@ -650,7 +661,16 @@ export const waitlistManageCopy = {
     submittingLabel: 'Cancelling registration…',
     successHeading: 'Waitlist registration cancelled.',
     successBody:
-      'You have been removed from the Candles & Wicks early-access waitlist and will not receive further marketing or community-opening emails.',
+      'You have been removed from the Candles & Wicks early-access waitlist and marketing updates are turned off. We have also sent a confirmation email with a link in case you decide to opt in again.',
+    alreadyHeading: 'You have already cancelled your waitlist registration.',
+    alreadyBody:
+      'Your early-access waitlist registration is currently cancelled and marketing updates are turned off. Would you like to opt in again?',
+    rejoinLabel: 'Opt in again',
+    rejoiningLabel: 'Rejoining waitlist…',
+    rejoinMarketingLabel: 'Also send me optional marketing updates',
+    rejoinSuccessHeading: 'You are back on the waitlist.',
+    rejoinSuccessBody:
+      'Your Candles & Wicks early-access waitlist registration is active again.',
     invalidHeading: 'Invalid or expired cancellation link.',
     invalidBody:
       'This waitlist cancellation link is invalid or has expired. Write to contact@candlesandwicks.si if you need help updating your registration.',

@@ -225,3 +225,147 @@ export function renderWelcomeEmail({
     text,
   };
 }
+
+export const CANCELLATION_EMAIL_SUBJECT = "We're sorry to see you go | Candles & Wicks";
+export const CANCELLATION_EMAIL_PREHEADER =
+  'Your waitlist registration has been cancelled. You can opt in again anytime.';
+
+export interface CancellationEmailInput {
+  firstName: string;
+  siteUrl?: string;
+  rejoinUrl: string;
+}
+
+export function renderCancellationEmail({
+  firstName,
+  siteUrl = 'https://candlesandwicks.si',
+  rejoinUrl,
+}: CancellationEmailInput): WelcomeEmailOutput {
+  const cleanName = firstName.trim() || 'there';
+  const safeName = escapeHtml(cleanName);
+  const cleanBaseUrl = siteUrl.replace(/\/+$/, '');
+  const logoSrc = `${cleanBaseUrl}/email-logo.png`;
+  const safeRejoin = escapeHtml(rejoinUrl);
+
+  const text = [
+    `Hi ${cleanName},`,
+    '',
+    "We're sorry to see you go.",
+    '',
+    'Your Candles & Wicks early-access waitlist registration has been cancelled, and all optional marketing updates have been turned off.',
+    '',
+    'No further waitlist or marketing emails will be sent to you.',
+    '',
+    'Changed your mind? You can opt in again anytime using the link below:',
+    rejoinUrl,
+    '',
+    'If you cancelled by mistake or have any feedback, just reply to this email or write to contact@candlesandwicks.si.',
+    '',
+    'The Candles & Wicks team',
+    '',
+    '---',
+    'Educational only. Not financial advice. Trading involves risk of loss.',
+  ].join('\n');
+
+  const html = `<!doctype html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <title>${escapeHtml(CANCELLATION_EMAIL_SUBJECT)}</title>
+  <!--[if mso]>
+  <style type="text/css">
+    body, table, td { font-family: Georgia, Arial, sans-serif !important; }
+  </style>
+  <![endif]-->
+</head>
+<body style="margin:0;padding:0;background-color:#0A0D11;color:#E6EAEE;-webkit-font-smoothing:antialiased;">
+  <div style="display:none;font-size:1px;line-height:1px;max-height:0px;max-width:0px;opacity:0;overflow:hidden;mso-hide:all;">
+    ${escapeHtml(CANCELLATION_EMAIL_PREHEADER)}&#847;&#847;&#847;&#847;&#847;&#847;
+  </div>
+
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" style="background-color:#0A0D11;width:100%;border-collapse:collapse;">
+    <tr>
+      <td align="center" style="padding:36px 16px;">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="600" style="width:100%;max-width:600px;background-color:#12161A;border:1px solid #242A32;border-radius:6px;border-collapse:separate;">
+          <tr>
+            <td style="padding:32px 28px 20px 28px;border-bottom:1px solid #20262E;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%">
+                <tr>
+                  <td align="left" style="vertical-align:middle;">
+                    <img src="${escapeHtml(logoSrc)}" width="160" height="160" alt="Candles &amp; Wicks" style="display:block;border:0;outline:none;text-decoration:none;width:160px;height:160px;border-radius:16px;" />
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding-top:18px;">
+                    <p style="margin:0 0 8px 0;font-family:'Courier New',monospace;font-size:11px;letter-spacing:0.14em;text-transform:uppercase;color:#2CF5A8;">
+                      WAITLIST REGISTRATION
+                    </p>
+                    <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:30px;line-height:1.18;font-weight:400;color:#EAECEF;">
+                      We&#39;re sorry to see you go.
+                    </h1>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:28px 28px 24px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.65;color:#E6EAEE;">
+              <p style="margin:0 0 18px 0;color:#EAECEF;">
+                Hi ${safeName},
+              </p>
+
+              <p style="margin:0 0 16px 0;color:#C9CED6;">
+                Your Candles &amp; Wicks early-access waitlist registration has been cancelled, and all optional marketing updates have been turned off.
+              </p>
+
+              <p style="margin:0 0 24px 0;color:#C9CED6;">
+                No further waitlist or marketing emails will be sent to you.
+              </p>
+
+              <p style="margin:0 0 14px 0;color:#EAECEF;font-weight:600;">
+                Changed your mind?
+              </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px 0;">
+                <tr>
+                  <td align="center" style="border-radius:999px;background-color:#2CF5A8;">
+                    <a href="${safeRejoin}" style="display:inline-block;padding:14px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:600;color:#04130D;text-decoration:none;border-radius:999px;">
+                      Opt in again
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin:0 0 22px 0;font-size:14px;color:#98A2AD;">
+                If you cancelled by mistake or want to share why you left, reply to this email or write to <a href="mailto:contact@candlesandwicks.si" style="color:#2CF5A8;text-decoration:underline;">contact@candlesandwicks.si</a>.
+              </p>
+
+              <p style="margin:0;color:#EAECEF;">
+                The Candles &amp; Wicks team
+              </p>
+            </td>
+          </tr>
+
+          <tr>
+            <td style="padding:20px 28px 28px 28px;border-top:1px solid #20262E;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:12px;line-height:1.65;color:#98A2AD;">
+              <p style="margin:0;color:#98A2AD;">
+                Educational only. Not financial advice. Trading involves risk of loss.
+              </p>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  return {
+    subject: CANCELLATION_EMAIL_SUBJECT,
+    html,
+    text,
+  };
+}
